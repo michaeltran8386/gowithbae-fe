@@ -230,7 +230,7 @@ export function FavoritesHeart() {
                 <Link
                   to={`/choice/new?listId=${favList.id}`}
                   onClick={closeNow}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#eef1fd] px-3 py-1.5 text-xs font-semibold text-[#384670] transition-colors hover:bg-[#e1e6fc]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#fdeee8] px-3 py-1.5 text-xs font-semibold text-[#ad3840] transition-colors hover:bg-[#fbdccf]"
                 >
                   <Users size={13} aria-hidden="true" />
                   <span>Rủ cùng chọn</span>

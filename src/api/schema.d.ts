@@ -1962,6 +1962,17 @@ export interface components {
             footer: {
                 text: string;
             };
+            /** @description Khu vực "Đang hot" ở trang chủ. Thiếu hoặc placeIds rỗng → web tự lấy 4 nơi nổi bật như trước. */
+            homeHot?: {
+                /** @description Tiêu đề chính, vd. "Đang hot" */
+                title: string;
+                /** @description Cụm từ phụ theo mùa, vd. "Noel ấm áp"; rỗng = không hiện */
+                tagline: string;
+                /** @description Tối đa 4 địa điểm đang hiển thị, theo đúng thứ tự admin chọn */
+                placeIds: string[];
+                /** @description Chỉ có trong phản hồi; thẻ của các nơi trong placeIds còn hiển thị, giữ nguyên thứ tự */
+                readonly places?: components["schemas"]["PlaceCard"][];
+            };
         };
         AdminSiteContent: components["schemas"]["SiteContent"] & {
             /** Format: date-time */

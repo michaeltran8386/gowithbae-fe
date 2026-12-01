@@ -6,6 +6,7 @@ import { useIdempotencyKey } from '../lib/idempotency.ts'
 import { priceForTwo } from '../lib/format.ts'
 import { PlaceMedia } from '../components/place/PlaceMedia.tsx'
 import { PlanForm } from '../components/plan/PlanForm.tsx'
+import { ADD_HINT_STATE } from '../components/place/SaveToList.tsx'
 import { ButtonLink } from '../components/ui/Button.tsx'
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/StateView.tsx'
 import { useToast } from '../components/ui/Toast.tsx'
@@ -22,7 +23,7 @@ export function PlanNewPage() {
 
   if (!placeId)
     return (
-      <EmptyState title="Chọn địa điểm trước" action={<ButtonLink to="/">Khám phá địa điểm</ButtonLink>}>
+      <EmptyState title="Chọn địa điểm trước" action={<ButtonLink to="/" state={ADD_HINT_STATE}>Khám phá địa điểm</ButtonLink>}>
         Mở một địa điểm rồi bấm “Lên kế hoạch”.
       </EmptyState>
     )

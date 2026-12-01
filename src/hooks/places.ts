@@ -27,10 +27,11 @@ export function useCollection(collectionId: string) {
   })
 }
 
-export function useSearchPlaces(query: PlaceSearchParams) {
+export function useSearchPlaces(query: PlaceSearchParams, enabled = true) {
   return useQuery({
     queryKey: ['places', 'search', query],
     queryFn: () => unwrap(api.GET('/places', { params: { query } })),
+    enabled,
     placeholderData: keepPreviousData, // giữ kết quả cũ khi đổi bộ lọc, tránh nháy trắng
   })
 }

@@ -74,10 +74,29 @@
     from { opacity: 0; transform: translateX(12px) scale(0.98); }
     to { opacity: 1; transform: none; }
   }
+  /* Nút "+" nhấp nháy phóng to – thu nhỏ ~3s khi đến từ "Khám phá địa điểm" ở màn hình buổi hẹn. */
+  --animate-add-hint: add-hint 1s ease-in-out 3;
+  @keyframes add-hint {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(250 154 110 / 0); }
+    45% { transform: scale(1.45); box-shadow: 0 0 0 7px rgb(250 154 110 / 0.55); }
+    70% { transform: scale(0.92); box-shadow: 0 0 0 11px rgb(250 154 110 / 0); }
+  }
   @keyframes topic-marquee {
     0% { transform: translate3d(0, 0, 0); }
     100% { transform: translate3d(-50%, 0, 0); }
   }
+}
+
+/*
+ * Tông "Sunset Peach" cho các màn người dùng (gắn ở AppLayout, MinimalLayout): ghi đè token màu hành động xanh → coral đào.
+ * Trang quản trị không nằm trong các layout này nên giữ màu cũ. Coral #c8434b đạt tương phản 4.8:1 với chữ trắng.
+ */
+.theme-peach {
+  --color-action: #c8434b;
+  --color-action-hover: #ad3840;
+  --color-action-soft: #fdeee8;
+  --color-sky: #e56b70;
+  --color-sky-100: #f6cfc2;
 }
 
 .animate-topic-marquee {
@@ -99,6 +118,7 @@
   .animate-bell-spring-in,
   .animate-bell-spring-out,
   .animate-bell-wiggle,
+  .animate-add-hint,
   .animate-topic-marquee {
     animation: none !important;
   }

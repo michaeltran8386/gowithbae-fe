@@ -46,7 +46,7 @@ function PickList() {
     create.mutate(nextListName(lists.data ?? []), {
       onSuccess: (l) => {
         cart.actions.setActiveList(l.id)
-        toast.show(`Đã tạo “${l.name}”. Bấm + trên địa điểm để thêm vào, rồi quay lại rủ cùng chọn.`)
+        toast.show(`Đã tạo “${l.name}”. Bấm + trên địa điểm để thêm vào, rồi quay lại rủ cùng chọn.`, { duration: 7000 })
         navigate('/')
       },
       onError: (e) => toast.show(problemMessage(e), { tone: 'error' }),

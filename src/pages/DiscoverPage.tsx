@@ -1,21 +1,21 @@
-import { Link, useNavigate, useSearchParams } from 'react-router'
-import { ArrowRight, CalendarClock, MapPin, Sparkles, Users } from 'lucide-react'
+import { useEffect } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { ArrowRight, CalendarClock, Sparkles, Users } from 'lucide-react'
 import type { Schemas } from '../api/client.ts'
 import { useAuth } from '../app/auth.tsx'
 import { useCollections, useSearchPlaces, useTaxonomies } from '../hooks/places.ts'
 import { useSiteContent } from '../hooks/adminSupport.ts'
 import { useMyChoiceSessions } from '../hooks/choice.ts'
 import { isReminderDue, useDatePlans, useDismissedReminders } from '../hooks/plans.ts'
-import { formatDateTime, priceForTwo } from '../lib/format.ts'
+import { formatDateTime } from '../lib/format.ts'
 import { useNow } from '../hooks/useNow.ts'
 import { VisitReminderTicket } from '../components/plan/VisitReminder.tsx'
 import { ChoiceCallout } from '../components/choice/InviteEntry.tsx'
 import { MOCKUP_TOPICS } from '../components/discover/CategoryThumb.tsx'
 import { CollectionDialog } from '../components/place/CollectionDialog.tsx'
-import { PlaceCard } from '../components/place/PlaceCard.tsx'
-import { PlaceMedia } from '../components/place/PlaceMedia.tsx'
-import { AddToListButton, SaveButton } from '../components/place/SaveToList.tsx'
-import { ErrorState, Skeleton } from '../components/ui/StateView.tsx'
+import { HotSection } from '../components/discover/HotSection.tsx'
+import { hasAddHint } from '../components/place/SaveToList.tsx'
+import { Skeleton } from '../components/ui/StateView.tsx'
 import { PinterestSearchBar } from '../components/search/PinterestSearchBar.tsx'
 
 const DEFAULT_HERO_TITLE = 'Tìm nơi hẹn hò'
@@ -24,6 +24,7 @@ const DEFAULT_HERO_SUBTITLE = 'Lọc theo khu vực, ngân sách cho hai ngườ
 /** S-01 Khám phá — Bố cục & tông màu chuẩn theo mockup: Hero cặp đôi + thanh Gợi ý chủ đề + Đang hot & Cùng chọn. */
 export function DiscoverPage() {
   const { state } = useAuth()
+  useAddHint()
   return (
     <div className="flex flex-col gap-7">
       <h1 className="sr-only">Khám phá nơi hẹn hò</h1>
@@ -33,6 +34,35 @@ export function DiscoverPage() {
       <Collections />
     </div>
   )
+}
+
+/** Tag màu xanh #27A4F2 (theo yêu cầu khách) cho các thẻ ở mục "Tiếp tục". */
+const CONTINUE_TAG =
+  'inline-flex w-fit items-center gap-1.5 rounded-full bg-[#27A4F2] px-2.5 py-1 text-[12.5px] font-bold text-white'
+
+/**
+ * Đến từ "Khám phá địa điểm" ở màn hình buổi hẹn: cuộn tới "Đang hot" để thấy nút "+" đang nhấp nháy,
+ * sau ~3s xoá state để nút thôi nhấp nháy (và tải lại trang không chạy lại).
+ */
+function useAddHint() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const active = hasAddHint(location.state)
+  const here = location.pathname + location.search
+
+  useEffect(() => {
+    if (!active) return
+    // Trễ một nhịp: để router khôi phục vị trí cuộn (về đầu trang) xong rồi mới cuộn tới "Đang hot".
+    const scroll = window.setTimeout(
+      () => document.getElementById('hot-heading')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }),
+      250,
+    )
+    const t = window.setTimeout(() => navigate(here, { replace: true, state: null, preventScrollReset: true }), 3200)
+    return () => {
+      window.clearTimeout(scroll)
+      window.clearTimeout(t)
+    }
+  }, [active, here, navigate])
 }
 
 function ContinueSection() {
@@ -66,9 +96,9 @@ function ContinueSection() {
         ))}
         {openSession && <SessionCard session={openSession} />}
         {upcoming && (
-          <Link to={`/plans/${upcoming.id}`} className="flex flex-col gap-2 rounded-block border border-line bg-white p-4 hover:border-action">
-            <span className="flex items-center gap-2 text-[13px] font-semibold text-action">
-              <CalendarClock size={18} aria-hidden="true" /> Buổi hẹn sắp tới
+          <Link to={`/plans/${upcoming.id}`} className="flex flex-col gap-2 rounded-block border border-line bg-white p-4 hover:border-[#27A4F2]">
+            <span className={CONTINUE_TAG}>
+              <CalendarClock size={15} aria-hidden="true" /> Buổi hẹn sắp tới
             </span>
             <span className="font-semibold">{upcoming.place.name}</span>
             <span className="text-sm text-ink-muted tabular">{formatDateTime(upcoming.scheduledAt)}</span>
@@ -83,16 +113,16 @@ function SessionCard({ session }: { session: Schemas['ChoiceSession'] }) {
   const answered = session.candidates.filter((c) => c.myVote).length
   const total = session.candidates.length
   return (
-    <Link to={`/choice/${session.id}`} className="flex flex-col gap-2 rounded-block border border-line bg-white p-4 hover:border-action">
-      <span className="flex items-center gap-2 text-[13px] font-semibold text-action">
-        <Users size={18} aria-hidden="true" /> Đang cùng chọn
+    <Link to={`/choice/${session.id}`} className="flex flex-col gap-2 rounded-block border border-line bg-white p-4 hover:border-[#27A4F2]">
+      <span className={CONTINUE_TAG}>
+        <Users size={15} aria-hidden="true" /> Đang cùng chọn
       </span>
       <span className="font-semibold">{session.recipientName ? `Cùng chọn với ${session.recipientName}` : 'Chờ người ấy tham gia'}</span>
       <span className="text-sm text-ink-muted tabular">
         Bạn đã trả lời {answered}/{total} nơi
       </span>
-      <span className="h-1.5 overflow-hidden rounded-full bg-action-soft" aria-hidden="true">
-        <span className="block h-full bg-action" style={{ width: `${(answered / total) * 100}%` }} />
+      <span className="h-1.5 overflow-hidden rounded-full bg-[#27A4F2]/15" aria-hidden="true">
+        <span className="block h-full bg-[#27A4F2]" style={{ width: `${(answered / total) * 100}%` }} />
       </span>
     </Link>
   )
@@ -156,51 +186,16 @@ function HeroAndTopics() {
       <section aria-labelledby="search-heading" className="relative">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-t-[28px] bg-[#f6f0f5]"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-t-[28px] bg-[#141a33]"
         >
-          {/* Ảnh cặp đôi bên phải đã làm nét 3x (không tràn ra ngoài khung) */}
+          {/* Ảnh nền mùa lễ (khách cung cấp): neo bên phải để luôn thấy bàn hẹn + cây thông */}
           <img
-            src="/images/hero-couple.png"
+            src="/images/hero-bg.jpg"
             alt=""
-            className="absolute top-0 right-0 hidden h-full w-auto max-w-none select-none md:block"
+            className="absolute inset-0 h-full w-full select-none object-cover object-[78%_center]"
           />
-
-          {/* Hai trái tim vẽ tay sắc nét bằng Vector SVG phía trên cặp đôi */}
-          <svg
-            viewBox="0 0 88 46"
-            className="absolute top-3 right-[195px] hidden h-8 w-16 text-white/95 drop-shadow-[0_1px_2px_rgba(68,94,148,0.18)] md:block"
-            fill="none"
-          >
-            <path
-              d="M21 38s-11-6.2-14-12.6C4.4 20 7.6 13.8 13 13.8c3.2 0 5.4 1.8 8 4.8 2.6-3 4.8-4.8 8-4.8 5.4 0 8.6 6.2 6 11.6C32 31.8 21 38 21 38Z"
-              stroke="currentColor"
-              strokeWidth="2.3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M66 29s-8.5-4.8-10.8-9.8C53.2 15 55.6 10.2 59.8 10.2c2.5 0 4.2 1.4 6.2 3.7 2-2.3 3.7-3.7 6.2-3.7 4.2 0 6.6 4.8 4.6 9-2.3 5-10.8 9.8-10.8 9.8Z"
-              stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-
-          {/* Dòng chữ doodle "Better dates, Happier you ♡" + đường cong vẽ tay sắc nét bằng Vector SVG */}
-          <div className="absolute top-8 right-[64px] hidden -rotate-8 select-none md:block">
-            <p
-              className="text-[12.5px] leading-[1.22] font-semibold tracking-wide text-white/95 drop-shadow-[0_1px_2px_rgba(68,94,148,0.2)]"
-              style={{ fontFamily: '"Comic Sans MS", "Segoe Print", "Bradley Hand", cursive' }}
-            >
-              Better dates,
-              <br />
-              Happier you ♡
-            </p>
-            <svg viewBox="0 0 64 20" className="mt-1 ml-3 h-3.5 w-12 text-white/90" fill="none">
-              <path d="M4 15c18-1 38-7 54-13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </div>
+          {/* Lớp tối bên trái để chữ trắng luôn đọc rõ trên nền trời đêm */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0d1330]/85 via-[#0d1330]/55 to-transparent md:via-[#0d1330]/35" />
         </div>
 
         <div className="relative px-4 pt-6 pb-8 md:w-[55%] md:px-6 md:pt-7 md:pb-10">
@@ -209,7 +204,7 @@ function HeroAndTopics() {
             <svg
               viewBox="0 0 24 32"
               aria-hidden="true"
-              className="pointer-events-none absolute -top-1 -left-5 hidden h-6 w-4 text-[#23304e] md:block"
+              className="pointer-events-none absolute -top-1 -left-5 hidden h-6 w-4 text-white/90 md:block"
               fill="none"
             >
               <path d="M18 6L8 2M15 15L4 14M17 23L8 26" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
@@ -217,7 +212,7 @@ function HeroAndTopics() {
             <svg
               viewBox="0 0 28 26"
               aria-hidden="true"
-              className="pointer-events-none absolute -top-2 -right-7 hidden h-5 w-5 rotate-12 text-[#e56b70] sm:block"
+              className="pointer-events-none absolute -top-2 -right-7 hidden h-5 w-5 rotate-12 text-[#ff9a9e] sm:block"
               fill="none"
             >
               <path
@@ -229,18 +224,18 @@ function HeroAndTopics() {
               />
             </svg>
 
-            <h2 id="search-heading" className="text-2xl leading-[1.18] font-extrabold tracking-tight text-[#23304e] sm:text-3xl md:text-[34px]">
+            <h2 id="search-heading" className="text-2xl leading-[1.18] font-extrabold tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)] sm:text-3xl md:text-[34px]">
               {customTitle ?? (
                 <>
                   <span className="block">Buổi hẹn hoàn hảo</span>
                   <span className="mt-0.5 block">
                     chỉ cần{' '}
-                    <span className="relative inline-block text-[#e56b70]">
+                    <span className="relative inline-block text-[#ff9a9e]">
                       GoWithBae
                       <svg
                         viewBox="0 0 120 10"
                         aria-hidden="true"
-                        className="pointer-events-none absolute -bottom-1 left-0 h-2 w-full text-[#efb1b4]"
+                        className="pointer-events-none absolute -bottom-1 left-0 h-2 w-full text-[#ffc9cb]"
                         fill="none"
                       >
                         <path d="M2 7c32-5 76-5 116-1" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
@@ -252,11 +247,11 @@ function HeroAndTopics() {
             </h2>
           </div>
 
-          <p className="mt-3 max-w-md text-[13.5px] leading-relaxed text-[#4a5578] sm:text-[14px]">
+          <p className="mt-3 max-w-md text-[13.5px] leading-relaxed text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)] sm:text-[14px]">
             {customSubtitle ?? (
               <>
                 Khám phá{' '}
-                <span className="font-bold text-[#e26b70] tabular">
+                <span className="font-bold text-[#ffb3a7] tabular">
                   {totalPlaces != null ? `${totalPlaces.toLocaleString('vi-VN')} địa điểm` : 'các địa điểm'}
                 </span>{' '}
                 phù hợp
@@ -309,7 +304,7 @@ function HeroAndTopics() {
 
           <Link
             to="/search"
-            className="hidden shrink-0 items-center gap-1 rounded-2xl bg-[#eef1fd] px-3.5 py-2.5 text-xs leading-tight font-semibold text-[#384670] transition-colors hover:bg-[#e1e6fc] md:inline-flex"
+            className="hidden shrink-0 items-center gap-1 rounded-2xl bg-[#fdeee8] px-3.5 py-2.5 text-xs leading-tight font-semibold text-[#ad3840] transition-colors hover:bg-[#fbdccf] md:inline-flex"
           >
             <span>
               Khám phá
@@ -324,85 +319,27 @@ function HeroAndTopics() {
   )
 }
 
-/** Hàng nội dung chính: Trái (Đang hot — 2 ảnh 1 hàng để thoáng trong layout thu gọn) + Phải (Thẻ Cùng chọn). */
+/**
+ * Hàng nội dung chính: Trái (Đang hot — 2 ảnh 1 hàng) + Phải (Thẻ Cùng chọn).
+ * Admin chọn tiêu đề, cụm từ theo mùa và tối đa 4 quán (Nội dung web → Khu vực Đang hot);
+ * chưa chọn quán nào thì lấy 4 nơi nổi bật như trước.
+ */
 function HotAndChoiceBento() {
-  const hot = useSearchPlaces({ size: 4 })
+  const content = useSiteContent()
+  const hot = content.data?.homeHot
+  const curated = hot?.places ?? []
+  const useFallback = !content.isPending && curated.length === 0
+  const fallback = useSearchPlaces({ size: 4 }, useFallback)
+
+  const pending = content.isPending || (useFallback && fallback.isPending)
+  const error = useFallback && fallback.isError ? fallback.error : undefined
+  const places = useFallback ? (fallback.data?.items ?? []) : curated
 
   return (
     <div className="grid min-w-0 items-stretch gap-5 lg:grid-cols-12">
-      <section aria-labelledby="hot-heading" className="flex min-w-0 flex-col lg:col-span-7">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 id="hot-heading" className="flex items-center gap-1.5 text-[19px] font-extrabold text-[#23304e]">
-            <span aria-hidden="true" className="text-lg leading-none">
-              🔥
-            </span>
-            <span>Đang hot</span>
-          </h2>
-          <Link to="/search" className="inline-flex items-center gap-1 text-xs font-semibold text-[#4a5578] hover:text-[#23304e] hover:underline">
-            <span>Xem thêm</span>
-            <ArrowRight size={13} aria-hidden="true" />
-          </Link>
-        </div>
-
-        {hot.isPending ? (
-          <div className="grid grid-cols-2 gap-3.5" aria-hidden="true">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-44 rounded-2xl" />
-            ))}
-          </div>
-        ) : hot.isError ? (
-          <ErrorState error={hot.error} onRetry={() => hot.refetch()} />
-        ) : (
-          <ul className="grid min-w-0 grid-cols-2 gap-3.5">
-            {hot.data.items.slice(0, 4).map((p) => {
-              const price = priceForTwo(p.price)
-              const tagText = p.tags
-                .slice(0, 2)
-                .map((t) => t.name)
-                .join(' · ')
-              return (
-                <li key={p.id} className="flex min-w-0">
-                  <PlaceCard.Root
-                    place={p}
-                    className="w-full rounded-2xl border-[#efe3e6] bg-white shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-raised"
-                  >
-                    <div className="relative aspect-[16/10] overflow-hidden rounded-t-2xl bg-[#f5eff5]">
-                      <PlaceMedia url={p.coverUrl} name={p.name} />
-                      {/* Tim (lưu vào "Đã lưu") + nút + (thêm vào danh sách đang chọn), kiểu trong suốt như thiết kế */}
-                      <div className="absolute top-2 right-2 z-10 flex gap-1.5">
-                        <SaveButton placeId={p.id} placeName={p.name} variant="glass" />
-                        <AddToListButton place={p} variant="glass" />
-                      </div>
-                      {(tagText || price) && (
-                        <div aria-hidden="true" className="pointer-events-none absolute inset-x-2 bottom-2 flex">
-                          <span className="max-w-full truncate rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
-                            {[tagText, price].filter(Boolean).join(' · ')}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex flex-1 flex-col gap-1 p-3">
-                      <PlaceCard.Title className="text-[14px] leading-5 text-[#23304e]" />
-                      <div className="mt-auto flex items-center justify-between gap-1 pt-0.5 text-[11.5px] text-[#66708a]">
-                        <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
-                          <MapPin size={11} className="shrink-0" aria-hidden="true" />
-                          <span className="truncate">{p.areaName ?? 'Quận 1'}, HCM</span>
-                        </span>
-                        <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#5b647d] tabular">
-                          <span className="text-[#f59e0b]" aria-hidden="true">
-                            ★
-                          </span>
-                          <span>{price ?? 'Mới'}</span>
-                        </span>
-                      </div>
-                    </div>
-                  </PlaceCard.Root>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
+      <div className="min-w-0 lg:col-span-7">
+        <HotSection title={hot?.title} tagline={hot?.tagline} places={places} pending={pending} error={error} onRetry={() => fallback.refetch()} />
+      </div>
 
       <div className="min-w-0 lg:col-span-5">
         <ChoiceCallout />

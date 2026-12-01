@@ -16,7 +16,7 @@ export function ChoiceCallout() {
   return (
     <section
       aria-labelledby="choice-callout-heading"
-      className="flex h-full flex-col items-center justify-between gap-3 rounded-[28px] border border-[#d6defa] bg-[linear-gradient(155deg,#dce3fc_0%,#e6e9fb_58%,#f3e8f6_100%)] p-5 text-center shadow-xs"
+      className="flex h-full flex-col items-center justify-between gap-3 rounded-[28px] border border-[#f4d0c4] bg-[linear-gradient(155deg,#fde4d4_0%,#fbdde0_58%,#f6dfec_100%)] p-5 text-center shadow-xs"
     >
       <div>
         <h2 id="choice-callout-heading" className="text-[18px] leading-6 font-bold text-[#23304e]">
@@ -82,7 +82,7 @@ export function ChoiceCallout() {
 
       <Link
         to="/choice/new"
-        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#5b6c9e,#3a4873)] px-6 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#e56b70,#c8434b)] px-6 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
       >
         <span aria-hidden="true">Bắt đầu</span>
         <span className="sr-only">Rủ cùng chọn</span>

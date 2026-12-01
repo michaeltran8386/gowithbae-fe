@@ -41,9 +41,26 @@ describe('Giỏ hẹn (CR-002)', () => {
     const { user } = renderApp('/search', { member: true })
     await user.click(await screen.findByRole('button', { name: /Danh sách đang chọn: Cuối tuần này/ }))
     const panel = await screen.findByRole('dialog', { name: 'Chọn danh sách cho nút +' })
-    await user.click(within(panel).getByRole('button', { name: /Dịp kỷ niệm/ }))
+    await user.click(within(panel).getByRole('button', { name: /^Dịp kỷ niệm/ }))
     await user.click((await screen.findAllByRole('button', { name: 'Thêm Cà phê Mái Hiên vào danh sách' }))[0])
     await waitFor(() => expect(db.savedLists.find((l) => l.name === 'Dịp kỷ niệm')?.items.some((i) => i.placeId === placeId(1))).toBe(true))
+  })
+
+  it('đổi tên danh sách ngay trong panel của nút lơ lửng (kể cả "Đã lưu"); Esc chỉ hủy sửa', async () => {
+    const { user } = renderApp('/search', { member: true })
+    await user.click(await screen.findByRole('button', { name: /Danh sách đang chọn: Cuối tuần này/ }))
+    const panel = await screen.findByRole('dialog', { name: 'Chọn danh sách cho nút +' })
+
+    await user.click(within(panel).getByRole('button', { name: 'Đổi tên Dịp kỷ niệm' }))
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Chọn danh sách cho nút +' })).toBeInTheDocument()
+    expect(within(panel).queryByRole('textbox')).not.toBeInTheDocument()
+
+    await user.click(within(panel).getByRole('button', { name: 'Đổi tên Đã lưu' }))
+    const input = within(panel).getByRole('textbox', { name: 'Tên mới cho Đã lưu' })
+    await user.clear(input)
+    await user.type(input, 'Quán ruột{Enter}')
+    await waitFor(() => expect(db.savedLists.find((l) => l.isDefault)?.name).toBe('Quán ruột'))
   })
 
   it('thẻ "Đang hot" ở trang chủ có cả tim và + ; bấm + thêm vào danh sách đang chọn', async () => {
@@ -64,10 +81,10 @@ describe('Giỏ hẹn (CR-002)', () => {
     expect(screen.queryByRole('link', { name: 'Đã lưu' })).not.toBeInTheDocument()
   })
 
-  it('danh sách "Đã lưu" không đổi tên hoặc xóa được', async () => {
+  it('danh sách "Đã lưu" đổi tên được nhưng không xóa được', async () => {
     renderApp(`/saved/${defaultList().id}`, { member: true })
     await screen.findByRole('heading', { level: 1, name: 'Đã lưu' })
-    expect(screen.queryByRole('button', { name: 'Đổi tên' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Đổi tên' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Xóa' })).not.toBeInTheDocument()
   })
 
