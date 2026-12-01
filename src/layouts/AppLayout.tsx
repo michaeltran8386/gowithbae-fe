@@ -87,7 +87,7 @@ export function AppLayout() {
         {/* Khung nội dung giữa với nền "Sunset Peach" (khách cung cấp); bên ngoài khung giữ nền trang như cũ. */}
         <div className="relative min-h-[calc(100dvh-8rem)] rounded-[28px] border border-white/70 bg-[#fbe6dc] px-3 py-4 shadow-[0_12px_40px_rgba(196,120,110,0.18)] sm:px-4 md:px-6 md:py-6">
           <PeachBackdrop />
-          <div className="relative">
+          <div key={pathname} className="relative animate-page-enter">
             <Outlet />
           </div>
         </div>

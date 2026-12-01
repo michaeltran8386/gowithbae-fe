@@ -13,7 +13,7 @@ export function PlanCard({ plan }: { plan: Schemas['DatePlan'] }) {
   return (
     <Link
       to={`/plans/${plan.id}`}
-      className={`flex items-stretch overflow-hidden rounded-block border border-line bg-white hover:border-action ${plan.status === 'CANCELLED' ? 'opacity-70' : ''}`}
+      className={`group flex items-stretch overflow-hidden rounded-block border border-line bg-white transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-action/50 hover:shadow-[0_10px_24px_rgba(196,100,90,0.12)] active:translate-y-0 ${plan.status === 'CANCELLED' ? 'opacity-70' : ''}`}
     >
       <div className="flex w-20 shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-line bg-action-soft py-3 text-action-hover">
         <span className="text-2xl leading-none font-bold tabular">{day.format(d)}</span>

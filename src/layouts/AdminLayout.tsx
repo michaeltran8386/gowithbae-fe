@@ -105,7 +105,9 @@ export function AdminLayout() {
         </div>
       </nav>
       <main id="main" className="min-w-0 flex-1 p-4 md:p-8">
-        <Outlet />
+        <div key={location.pathname} className="animate-page-enter">
+          <Outlet />
+        </div>
       </main>
     </div>
   )

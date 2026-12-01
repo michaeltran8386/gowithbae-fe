@@ -69,7 +69,7 @@ export function ListDock() {
           setOpen((o) => !o)
           setEditingId(null)
         }}
-        className="relative flex size-13 items-center justify-center rounded-full border border-line bg-white text-action shadow-raised transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-action"
+        className="relative flex size-13 items-center justify-center rounded-full border border-line bg-white text-action shadow-raised transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-action"
       >
         <ListIcon size={26} />
         {count > 0 && (

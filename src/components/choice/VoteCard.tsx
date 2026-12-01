@@ -23,8 +23,16 @@ export function VoteCard({
   const price = priceForTwo(place.price)
 
   return (
-    <article className="grid grid-cols-[72px_1fr] gap-3 rounded-block border border-line bg-white p-3 sm:grid-cols-[96px_1fr]">
-      <div className="aspect-square overflow-hidden rounded-control">
+    <article
+      className={`group grid grid-cols-[72px_1fr] gap-3 rounded-block border bg-white p-3 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:grid-cols-[96px_1fr] ${
+        myVote === 'LIKE'
+          ? 'border-action/45 shadow-[0_8px_24px_rgba(200,67,75,0.12)]'
+          : myVote === 'SKIP'
+            ? 'border-line/80 bg-white/85 opacity-85'
+            : 'border-line hover:border-action/35 hover:shadow-xs'
+      }`}
+    >
+      <div className="aspect-square overflow-hidden rounded-control [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-105">
         <PlaceMedia url={place.coverUrl} name={place.name} />
       </div>
       <div className="min-w-0">
@@ -54,17 +62,17 @@ export function VoteCard({
       <fieldset className="col-span-2 grid grid-cols-2 gap-2" disabled={disabled || !available}>
         <legend className="sr-only">Lựa chọn của bạn cho {place.name}</legend>
         <label
-          className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control border text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-action ${
-            myVote === 'LIKE' ? 'border-action bg-action text-white' : 'border-line bg-white text-ink'
+          className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control border text-sm font-semibold transition-all duration-200 active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-action ${
+            myVote === 'LIKE' ? 'border-action bg-action text-white shadow-xs' : 'border-line bg-white text-ink hover:border-action/50 hover:bg-action-soft/40'
           } has-disabled:cursor-not-allowed has-disabled:opacity-60`}
         >
           <input type="radio" name={groupName} className="sr-only" checked={myVote === 'LIKE'} onChange={() => onVote('LIKE')} />
-          <Heart size={18} filled={myVote === 'LIKE'} className={myVote === 'LIKE' ? '[&_path]:fill-white [&_path]:stroke-white' : ''} />
+          <Heart size={18} filled={myVote === 'LIKE'} className={myVote === 'LIKE' ? 'animate-heart-pop [&_path]:fill-white [&_path]:stroke-white' : ''} />
           Thích
         </label>
         <label
-          className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control border text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-action ${
-            myVote === 'SKIP' ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink'
+          className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control border text-sm font-semibold transition-all duration-200 active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-action ${
+            myVote === 'SKIP' ? 'border-ink bg-ink text-white shadow-xs' : 'border-line bg-white text-ink hover:border-ink/40 hover:bg-page'
           } has-disabled:cursor-not-allowed has-disabled:opacity-60`}
         >
           <input type="radio" name={groupName} className="sr-only" checked={myVote === 'SKIP'} onChange={() => onVote('SKIP')} />

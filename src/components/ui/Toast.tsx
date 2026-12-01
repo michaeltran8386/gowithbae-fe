@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
-            className={`pointer-events-auto flex max-w-md items-center gap-3 rounded-control px-4 py-3 text-sm text-white shadow-raised ${
+            className={`animate-toast-in pointer-events-auto flex max-w-md items-center gap-3 rounded-control px-4 py-3 text-sm text-white shadow-raised ${
               t.tone === 'error' ? 'bg-danger' : 'bg-ink'
             }`}
           >

@@ -40,10 +40,10 @@ export function AccountPage() {
           <MenuLink to="/account/notifications" icon={<Bell size={20} />} label="Thông báo" extra={unread > 0 ? `${unread} chưa đọc` : undefined} />
           <MenuLink to="/account/support" icon={<LifeBuoy size={20} />} label="Hỗ trợ" />
           <li>
-            <button type="button" onClick={() => setChangingEmail(true)} className="flex min-h-14 w-full items-center gap-3 px-4 text-left hover:bg-page">
-              <Mail size={20} className="text-ink-muted" aria-hidden="true" />
+            <button type="button" onClick={() => setChangingEmail(true)} className="group flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 hover:bg-page">
+              <Mail size={20} className="text-ink-muted transition-colors group-hover:text-action" aria-hidden="true" />
               <span className="flex-1">Đổi email</span>
-              <ChevronRight size={18} className="text-ink-muted" aria-hidden="true" />
+              <ChevronRight size={18} className="text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-action" aria-hidden="true" />
             </button>
           </li>
           <li>
@@ -53,9 +53,9 @@ export function AccountPage() {
                 await actions.signOut()
                 navigate('/', { replace: true })
               }}
-              className="flex min-h-14 w-full items-center gap-3 px-4 text-left hover:bg-page"
+              className="group flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 hover:bg-page"
             >
-              <LogOut size={20} className="text-ink-muted" aria-hidden="true" />
+              <LogOut size={20} className="text-ink-muted transition-colors group-hover:text-danger" aria-hidden="true" />
               <span className="flex-1">Đăng xuất</span>
             </button>
           </li>

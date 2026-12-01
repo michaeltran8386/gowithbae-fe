@@ -87,14 +87,14 @@ function ChoiceVote({ session }: { session: Schemas['ChoiceSession'] }) {
           Bạn đã trả lời {answered}/{total} nơi
         </p>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-action-soft" aria-hidden="true">
-          <span className="block h-full bg-action transition-[width]" style={{ width: `${(answered / total) * 100}%` }} />
+          <span className="block h-full bg-action transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ width: `${(answered / total) * 100}%` }} />
         </div>
       </div>
 
       <h2 className="sr-only">Các lựa chọn</h2>
       <ul className="mt-4 flex flex-col gap-3">
-        {session.candidates.map((c) => (
-          <li key={c.id}>
+        {session.candidates.map((c, i) => (
+          <li key={c.id} className="animate-card-rise" style={{ animationDelay: `${Math.min(i, 10) * 50}ms` }}>
             <VoteCard
               candidate={c}
               disabled={finalized}

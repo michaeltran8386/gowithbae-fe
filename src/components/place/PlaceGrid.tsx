@@ -7,8 +7,8 @@ import { CompareToggle } from './Compare.tsx'
 export function PlaceGrid({ places }: { places: Schemas['PlaceCard'][] }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
-      {places.map((p) => (
-        <li key={p.id} className="flex">
+      {places.map((p, i) => (
+        <li key={p.id} className="flex animate-card-rise" style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}>
           <PlaceCard.Root place={p} className="w-full">
             <PlaceCard.Media>
               {/* CR-002: tim = lưu vào "Đã lưu"; + = thêm vào danh sách đang chọn (bay vào icon list) */}

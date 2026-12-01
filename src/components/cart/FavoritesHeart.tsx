@@ -212,7 +212,7 @@ export function FavoritesHeart() {
                         disabled={removePlace.isPending}
                         aria-label={`Bỏ yêu thích ${place.name}`}
                         title="Bỏ yêu thích"
-                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[#e5535b] transition-colors hover:bg-[#fde4e6] disabled:opacity-50"
+                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[#e5535b] transition-all duration-150 hover:scale-105 hover:bg-[#fde4e6] active:scale-90 disabled:opacity-50"
                       >
                         <Trash2 size={15} aria-hidden="true" />
                       </button>

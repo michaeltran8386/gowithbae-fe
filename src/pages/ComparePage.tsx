@@ -96,7 +96,7 @@ type ViewProps = { places: Place[]; onRemove: (id: string) => void; planHref: (i
 
 function CompareTable({ places, onRemove, planHref }: ViewProps) {
   return (
-    <div className="hidden overflow-hidden rounded-block border border-line bg-white md:block">
+    <div className="hidden animate-card-rise overflow-hidden rounded-block border border-line bg-white md:block">
       <table className="w-full table-fixed text-sm">
         <caption className="sr-only">Bảng so sánh {places.length} địa điểm</caption>
         <thead>

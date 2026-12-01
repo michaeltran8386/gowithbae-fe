@@ -192,7 +192,7 @@ export function PinterestSearchBar({
           tabIndex={-1}
           aria-label="Đóng bảng gợi ý tìm kiếm"
           onClick={() => setIsOpen(false)}
-          className="fixed inset-0 z-40 bg-ink/35 backdrop-blur-[2px] transition-opacity duration-200 animate-in fade-in"
+          className="animate-fade-in fixed inset-0 z-40 bg-ink/35 backdrop-blur-[2px]"
         />
       )}
 
@@ -245,9 +245,9 @@ export function PinterestSearchBar({
 
           <button
             type="submit"
-            className={`inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-white shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-offset-2 ${
+            className={`inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-white shadow-xs transition-all duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 ${
               pillStyle
-                ? 'min-h-10 rounded-full bg-[linear-gradient(135deg,#f48b8e,#e56b70)] px-5 hover:brightness-95 focus-visible:outline-[#e56b70]'
+                ? 'min-h-10 rounded-full bg-[linear-gradient(135deg,#f48b8e,#e56b70)] px-5 hover:scale-[1.02] hover:brightness-95 focus-visible:outline-[#e56b70]'
                 : 'min-h-9 rounded-xl bg-action px-4 hover:bg-action-hover focus-visible:outline-action'
             }`}
           >
@@ -259,7 +259,7 @@ export function PinterestSearchBar({
         {/* 3. BẢNG GỢI Ý PINTEREST SEARCH OVERLAY (HIỆN KHI BẤM / FOCUS VÀO THANH TÌM KIẾM) */}
         {isOpen && (
           <div
-            className={`absolute top-full mt-2.5 max-h-[calc(100vh-160px)] overflow-y-auto rounded-3xl border border-line bg-white p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150 md:p-6 ${
+            className={`animate-dropdown-in absolute top-full mt-2.5 max-h-[calc(100vh-160px)] overflow-y-auto rounded-3xl border border-line bg-white p-5 shadow-2xl md:p-6 ${
               pillStyle ? 'left-0 w-full md:w-[700px] lg:w-[800px]' : 'right-0 left-0'
             }`}
             style={{ overscrollBehavior: 'contain' }}

@@ -229,11 +229,11 @@ export function SearchPage() {
             <ul className="flex flex-wrap items-center gap-2" aria-label="Điều kiện đang áp dụng">
               <li className="text-xs font-semibold text-ink-muted mr-1">Đang lọc theo:</li>
               {chips.map((c) => (
-                <li key={c.key}>
+                <li key={c.key} className="animate-fade-in">
                   <button
                     type="button"
                     onClick={c.remove}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-action/40 bg-action-soft pr-2 pl-3 text-xs font-semibold text-action transition-colors hover:border-action hover:bg-action/10"
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-action/40 bg-action-soft pr-2 pl-3 text-xs font-semibold text-action transition-all duration-200 hover:scale-[1.03] hover:border-action hover:bg-action/10 active:scale-95"
                   >
                     <span>{c.label}</span>
                     <X size={13} aria-hidden="true" />
@@ -267,7 +267,7 @@ export function SearchPage() {
         </aside>
 
         <section aria-labelledby="results-heading" className="min-w-0">
-          <div>
+          <div key={view} className="animate-tab-panel">
             {view === 'map' ? (
               <EmptyState
                 icon={<MapIcon size={32} />}

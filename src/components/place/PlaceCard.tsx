@@ -19,7 +19,9 @@ const usePlace = () => {
 function Root({ place, children, className = '', muted = false }: { place: Place; children: ReactNode; className?: string; muted?: boolean }) {
   return (
     <Ctx value={place}>
-      <article className={`relative flex min-w-0 flex-col overflow-hidden rounded-block border border-line bg-white ${muted ? 'opacity-70' : ''} ${className}`}>
+      <article
+        className={`group/card relative flex min-w-0 flex-col overflow-hidden rounded-block border border-line bg-white transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-action/35 hover:shadow-[0_14px_30px_rgba(196,100,90,0.14)] active:translate-y-0 ${muted ? 'opacity-70' : ''} ${className}`}
+      >
         {children}
       </article>
     </Ctx>
@@ -29,7 +31,7 @@ function Root({ place, children, className = '', muted = false }: { place: Place
 function Media({ children }: { children?: ReactNode }) {
   const p = usePlace()
   return (
-    <div className="relative aspect-[16/10] bg-action-soft">
+    <div className="relative aspect-[16/10] overflow-hidden bg-action-soft [&_img]:transition-transform [&_img]:duration-500 [&_img]:ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:[&_img]:scale-[1.05]">
       <PlaceMedia url={p.coverUrl} name={p.name} />
       {children}
     </div>

@@ -51,8 +51,8 @@ export function HotSection({
   } else {
     body = (
       <ul className="grid min-w-0 grid-cols-2 gap-3.5">
-        {places.slice(0, MAX_HOT_PLACES).map((p) => (
-          <li key={p.id} className="flex min-w-0">
+        {places.slice(0, MAX_HOT_PLACES).map((p, i) => (
+          <li key={p.id} className="flex min-w-0 animate-card-rise" style={{ animationDelay: `${i * 60}ms` }}>
             <HotCard place={p} preview={preview} />
           </li>
         ))}
@@ -104,7 +104,7 @@ function HotCard({ place: p, preview }: { place: Schemas['PlaceCard']; preview: 
       place={p}
       className="w-full rounded-2xl border-[#efe3e6] bg-white shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-raised"
     >
-      <div className="relative aspect-[16/10] overflow-hidden rounded-t-2xl bg-[#f5eff5]">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-t-2xl bg-[#f5eff5] [&_img]:transition-transform [&_img]:duration-500 [&_img]:ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:[&_img]:scale-[1.05]">
         <PlaceMedia url={p.coverUrl} name={p.name} />
         {/* Tim (lưu vào "Đã lưu") + nút + (thêm vào danh sách đang chọn), kiểu trong suốt như thiết kế */}
         {!preview && (

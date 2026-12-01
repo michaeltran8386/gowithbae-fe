@@ -99,11 +99,11 @@ export function PeachBackdrop() {
       </svg>
 
       {/* Góc dưới phải: tim nhỏ + sao nhỏ ở giữa đáy */}
-      <svg viewBox="0 0 60 70" className="absolute right-6 bottom-10 w-[44px] md:right-10 md:bottom-14 md:w-[60px]">
+      <svg viewBox="0 0 60 70" className="animate-float-slow absolute right-6 bottom-10 w-[44px] md:right-10 md:bottom-14 md:w-[60px]">
         <Heart x={42} y={16} size={16} rotate={12} width={2} />
         <Heart x={26} y={46} size={24} rotate={-8} width={2.2} />
       </svg>
-      <svg viewBox="0 0 40 40" className="absolute bottom-4 left-[44%] w-[30px] md:w-[38px]">
+      <svg viewBox="0 0 40 40" className="animate-twinkle-soft absolute bottom-4 left-[44%] w-[30px] md:w-[38px]">
         <Star x={20} y={20} size={30} rotate={-6} />
       </svg>
     </div>

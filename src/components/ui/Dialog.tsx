@@ -46,8 +46,8 @@ export function Dialog({
       }}
       aria-labelledby="dialog-title"
       data-toast-host={size === 'xl' ? '' : undefined}
-      className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none overscroll-contain rounded-t-[20px] bg-white p-0 text-ink shadow-raised backdrop:bg-ink/40 md:m-auto md:rounded-block ${
-        size === 'xl' ? 'animate-dialog-in md:max-w-5xl' : 'md:max-w-lg'
+      className={`animate-sheet-in md:animate-dialog-in m-0 mt-auto max-h-[90dvh] w-full max-w-none overscroll-contain rounded-t-[20px] bg-white p-0 text-ink shadow-raised backdrop:bg-ink/45 backdrop:backdrop-blur-[2px] md:m-auto md:rounded-block ${
+        size === 'xl' ? 'md:max-w-5xl' : 'md:max-w-lg'
       }`}
     >
       {open && (

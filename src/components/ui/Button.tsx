@@ -7,7 +7,7 @@ import { LoaderCircle } from 'lucide-react'
  * `pending`: khóa nút + aria-busy, giữ nguyên độ rộng — chặn bấm lặp tạo bản ghi trùng (NFR-08).
  */
 const base =
-  'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 active:scale-[.98]'
+  'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 text-sm font-semibold transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] disabled:cursor-not-allowed disabled:opacity-50 active:scale-[.97]'
 
 const variants = {
   primary: 'bg-action text-white hover:bg-action-hover',
@@ -65,7 +65,7 @@ export function IconButton({
       type={type}
       aria-label={label}
       title={label}
-      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-action-soft hover:text-action disabled:opacity-50 ${className}`}
+      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-all duration-200 hover:scale-105 hover:bg-action-soft hover:text-action active:scale-90 disabled:opacity-50 ${className}`}
       {...rest}
     >
       {children}

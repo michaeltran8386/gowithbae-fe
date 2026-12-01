@@ -64,15 +64,18 @@ export function PlansPage() {
             Đang cùng chọn
           </h2>
           <ul className="flex flex-col gap-2">
-            {openSessions.map((s) => (
-              <li key={s.id}>
-                <Link to={`/choice/${s.id}`} className="flex min-h-16 items-center gap-3 rounded-block border border-line bg-white px-4 py-3 hover:border-action">
+            {openSessions.map((s, i) => (
+              <li key={s.id} className="animate-card-rise" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
+                <Link
+                  to={`/choice/${s.id}`}
+                  className="group flex min-h-16 items-center gap-3 rounded-block border border-line bg-white px-4 py-3 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-action/50 hover:shadow-[0_8px_22px_rgba(196,100,90,0.12)] active:translate-y-0"
+                >
                   <Users size={20} className="text-action" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{s.recipientName ? `Cùng chọn với ${s.recipientName}` : 'Chờ người ấy tham gia'}</span>
                     <span className="text-[13px] text-ink-muted tabular">{s.candidates.length} lựa chọn</span>
                   </span>
-                  <ChevronRight size={18} className="text-ink-muted" aria-hidden="true" />
+                  <ChevronRight size={18} className="text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-action" aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -88,14 +91,14 @@ export function PlansPage() {
             type="button"
             aria-selected={tab === t.key}
             onClick={() => setParams(t.key === 'upcoming' ? {} : { tab: t.key }, { replace: true })}
-            className={`-mb-px min-h-11 border-b-2 px-4 text-sm whitespace-nowrap ${tab === t.key ? 'border-action font-semibold text-action' : 'border-transparent text-ink-muted hover:text-ink'}`}
+            className={`-mb-px min-h-11 border-b-2 px-4 text-sm whitespace-nowrap transition-colors duration-200 ${tab === t.key ? 'border-action font-semibold text-action' : 'border-transparent text-ink-muted hover:text-ink'}`}
           >
             {t.label}
           </button>
         ))}
       </div>
 
-      <div role="tabpanel" className="mt-4">
+      <div key={tab} role="tabpanel" className="mt-4 animate-tab-panel">
         {plans.isPending ? (
           <Skeleton className="h-40" />
         ) : plans.isError ? (

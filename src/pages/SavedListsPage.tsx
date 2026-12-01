@@ -37,10 +37,13 @@ export function SavedListsPage() {
           </EmptyState>
         ) : (
           <ul className="flex flex-col gap-2">
-            {lists.data.map((l) => (
-              <li key={l.id} className="flex items-stretch gap-2">
-                <Link to={`/saved/${l.id}`} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-block border border-line bg-white px-4 py-3 hover:border-action">
-                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-control ${l.isDefault ? 'bg-peach-50' : 'bg-action-soft text-action'}`}>
+            {lists.data.map((l, i) => (
+              <li key={l.id} className="flex animate-card-rise items-stretch gap-2" style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}>
+                <Link
+                  to={`/saved/${l.id}`}
+                  className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-block border border-line bg-white px-4 py-3 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-action/50 hover:shadow-[0_8px_22px_rgba(196,100,90,0.12)] active:translate-y-0"
+                >
+                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-control transition-transform duration-200 group-hover:scale-105 ${l.isDefault ? 'bg-peach-50' : 'bg-action-soft text-action'}`}>
                     {l.isDefault ? <Heart size={20} /> : <ListIcon size={22} />}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -49,7 +52,7 @@ export function SavedListsPage() {
                       {l.placeCount} địa điểm{l.activeChoiceSessionId ? ' · đang cùng chọn' : ''}
                     </span>
                   </span>
-                  <ChevronRight size={18} className="text-ink-muted" aria-hidden="true" />
+                  <ChevronRight size={18} className="text-ink-muted transition-transform duration-200 group-hover:translate-x-1 group-hover:text-action" aria-hidden="true" />
                 </Link>
                 {canInviteFrom(l) && (
                   <ButtonLink

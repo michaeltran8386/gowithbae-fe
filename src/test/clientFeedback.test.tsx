@@ -2,9 +2,10 @@
  * Phản hồi khách 2026-12: khu vực "Đang hot" admin chỉnh (có xem trước), nút + nhấp nháy khi đến từ màn hình buổi hẹn,
  * thông báo tạo danh sách hiện lâu hơn.
  */
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { session } from '../api/client.ts'
+import { PlaceMedia } from '../components/place/PlaceMedia.tsx'
 import { MOCK_ADMIN_TOKEN } from '../mocks/admin.ts'
 import { supportDb } from '../mocks/adminSupport.ts'
 import { placeId } from '../mocks/data.ts'
@@ -48,4 +49,19 @@ describe('Gợi ý nút + từ màn hình buổi hẹn', () => {
     expect(add).toHaveClass('animate-add-hint')
     await waitFor(() => expect(add).not.toHaveClass('animate-add-hint'), { timeout: 5000 })
   }, 15000)
+})
+
+describe('PlaceMedia fallback khi ảnh lỗi 404', () => {
+  it('chuyển sang khung giữ chỗ gọn gàng khi tải ảnh thất bại và khôi phục khi đổi sang URL khác', () => {
+    const { rerender } = render(<PlaceMedia url="/api/v1/files/missing-id" name="The Monkey Gallery Dining" />)
+    const img = screen.getByRole('img', { name: 'Ảnh The Monkey Gallery Dining' })
+    fireEvent.error(img)
+
+    expect(screen.queryByRole('img', { name: 'Ảnh The Monkey Gallery Dining' })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'The Monkey Gallery Dining: chưa có ảnh' })).toBeInTheDocument()
+    expect(screen.getByText('Chưa có ảnh')).toBeInTheDocument()
+
+    rerender(<PlaceMedia url="/api/v1/files/valid-id" name="The Monkey Gallery Dining" />)
+    expect(screen.getByRole('img', { name: 'Ảnh The Monkey Gallery Dining' })).toBeInTheDocument()
+  })
 })

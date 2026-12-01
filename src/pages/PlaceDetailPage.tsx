@@ -208,20 +208,32 @@ function Gallery({ place }: { place: Schemas['PlaceDetail'] }) {
   const [index, setIndex] = useState(0)
   const current = images[index]
   return (
-    <div className="relative -mx-4 aspect-[4/3] overflow-hidden bg-action-soft md:mx-0 md:aspect-[21/9] md:rounded-block" aria-roledescription="carousel" aria-label={`Ảnh ${place.name}`}>
-      <PlaceMedia url={current?.url} name={place.name} eager />
+    <div className="group/gallery relative -mx-4 aspect-[4/3] overflow-hidden bg-action-soft md:mx-0 md:aspect-[21/9] md:rounded-block" aria-roledescription="carousel" aria-label={`Ảnh ${place.name}`}>
+      <div key={current?.url ?? index} className="h-full w-full animate-gallery-swap">
+        <PlaceMedia url={current?.url} name={place.name} eager />
+      </div>
       {images.length > 1 && (
-        <div className="absolute right-3 bottom-3 flex items-center gap-1 rounded-full bg-ink/70 p-1 text-white">
-          <button type="button" aria-label="Ảnh trước" className="rounded-full p-2 hover:bg-white/15" onClick={() => setIndex((i) => (i - 1 + images.length) % images.length)}>
-            <ChevronRight size={16} className="rotate-180" aria-hidden="true" />
-          </button>
-          <span className="text-xs tabular" aria-live="polite">
-            {index + 1}/{images.length}
-          </span>
-          <button type="button" aria-label="Ảnh sau" className="rounded-full p-2 hover:bg-white/15" onClick={() => setIndex((i) => (i + 1) % images.length)}>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        </div>
+        <>
+          <div className="pointer-events-none absolute inset-x-4 bottom-3.5 hidden items-center gap-1.5 sm:flex md:right-28 md:left-5" aria-hidden="true">
+            {images.map((img, i) => (
+              <span
+                key={img.url ?? i}
+                className={`h-1 flex-1 rounded-full transition-all duration-300 ${i === index ? 'bg-white shadow-xs' : 'bg-white/40'}`}
+              />
+            ))}
+          </div>
+          <div className="absolute right-3 bottom-3 flex items-center gap-1 rounded-full bg-ink/70 p-1 text-white backdrop-blur-xs">
+            <button type="button" aria-label="Ảnh trước" className="rounded-full p-2 transition-transform duration-150 hover:scale-105 hover:bg-white/15 active:scale-90" onClick={() => setIndex((i) => (i - 1 + images.length) % images.length)}>
+              <ChevronRight size={16} className="rotate-180" aria-hidden="true" />
+            </button>
+            <span className="min-w-8 text-center text-xs tabular" aria-live="polite">
+              {index + 1}/{images.length}
+            </span>
+            <button type="button" aria-label="Ảnh sau" className="rounded-full p-2 transition-transform duration-150 hover:scale-105 hover:bg-white/15 active:scale-90" onClick={() => setIndex((i) => (i + 1) % images.length)}>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </>
       )}
     </div>
   )

@@ -77,8 +77,8 @@ export function SavedListPage() {
           </EmptyState>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {l.items.map(({ place, available: isAvailable }) => (
-              <li key={place.id} className="flex">
+            {l.items.map(({ place, available: isAvailable }, i) => (
+              <li key={place.id} className="flex animate-card-rise" style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}>
                 <PlaceCard.Root place={place} muted={!isAvailable} className="w-full">
                   <PlaceCard.Media />
                   <PlaceCard.Body>

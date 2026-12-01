@@ -84,7 +84,7 @@ export function SaveButton({ placeId, placeName, variant = 'icon' }: { placeId: 
         onClick={toggle}
         disabled={busy || (member && !list)}
         onAnimationEnd={() => setPop(false)}
-        className="inline-flex size-7 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs transition-colors hover:bg-black/55 disabled:opacity-50"
+        className="inline-flex size-7 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs transition-all duration-200 hover:scale-110 hover:bg-black/55 active:scale-90 disabled:opacity-50"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" className={pop ? 'animate-heart-pop' : ''}>
           <path
@@ -166,7 +166,7 @@ export function AddToListButton({ place, className = '', variant = 'icon' }: { p
         aria-label={`Thêm ${place.name} vào danh sách`}
         onClick={() => void add()}
         disabled={busy}
-        className={`inline-flex size-7 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs transition-colors hover:bg-black/55 disabled:opacity-50 ${hint} ${className}`}
+        className={`inline-flex size-7 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs transition-all duration-200 hover:scale-110 hover:bg-black/55 active:scale-90 disabled:opacity-50 ${hint} ${className}`}
       >
         <Plus size={16} strokeWidth={2.75} aria-hidden="true" />
       </button>
