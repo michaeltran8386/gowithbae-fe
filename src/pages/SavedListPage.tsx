@@ -36,16 +36,16 @@ export function SavedListPage() {
           <h1 className="text-2xl font-bold break-words md:text-3xl">{l.name}</h1>
           <p className="mt-1 text-ink-muted tabular">{l.items.length} địa điểm</p>
         </div>
-        {!l.isDefault && (
         <div className="flex gap-1">
           <GhostButton icon={<Pencil size={16} aria-hidden="true" />} onClick={() => setRenaming(true)}>
             Đổi tên
           </GhostButton>
-          <GhostButton icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => setDeleting(true)} className="text-danger hover:text-danger">
-            Xóa
-          </GhostButton>
+          {!l.isDefault && (
+            <GhostButton icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => setDeleting(true)} className="text-danger hover:text-danger">
+              Xóa
+            </GhostButton>
+          )}
         </div>
-        )}
       </div>
 
       <div className="mt-4 flex flex-col gap-2 rounded-block border border-sky-100 bg-action-soft p-4 md:flex-row md:items-center">

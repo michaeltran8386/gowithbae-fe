@@ -259,7 +259,6 @@ export const handlers = [
     if (!isMember(request)) return problem(401, 'Chưa đăng nhập')
     const l = db.savedLists.find((x) => x.id === params.id)
     if (!l) return notFound()
-    if (l.isDefault) return problem(409, 'Không thể đổi tên danh sách “Đã lưu”', { code: 'DEFAULT_LIST_LOCKED' })
     const { name } = (await request.json()) as Schemas['SavedListWrite']
     if (!name?.trim()) return badRequest('name', 'Hãy đặt tên danh sách')
     l.name = name.trim()

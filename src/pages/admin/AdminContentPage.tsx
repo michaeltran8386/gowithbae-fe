@@ -7,6 +7,7 @@ import { Field } from '../../components/ui/Field.tsx'
 import { GhostButton, PrimaryButton } from '../../components/ui/Button.tsx'
 import { ErrorState, LoadingState } from '../../components/ui/StateView.tsx'
 import { useToast } from '../../components/ui/Toast.tsx'
+import { EMPTY_HOT, HotEditor, HotPreviewDialog, hotPayload, type HomeHot } from '../../components/admin/HotEditor.tsx'
 import { formatDateTime } from '../../lib/format.ts'
 
 /** Nội dung tĩnh của web: trang chủ, banner, FAQ, điều khoản, quyền riêng tư, liên hệ, footer. */
@@ -14,15 +15,20 @@ export function AdminContentPage() {
   const content = useAdminSiteContent()
   if (content.isPending) return <LoadingState />
   if (content.isError) return <ErrorState error={content.error} onRetry={() => content.refetch()} />
-  const { updatedAt, updatedBy: _by, ...initial } = content.data
+  const { updatedAt, updatedBy: _by, ...rest } = content.data
+  const initial = { ...rest, homeHot: rest.homeHot ?? EMPTY_HOT }
   return <ContentEditor initial={initial} updatedAt={updatedAt ?? undefined} />
 }
 
-function ContentEditor({ initial, updatedAt }: { initial: SiteContent; updatedAt?: string }) {
+function ContentEditor({ initial, updatedAt }: { initial: SiteContent & { homeHot: HomeHot }; updatedAt?: string }) {
   const save = useSaveSiteContent()
   const toast = useToast()
-  const [c, setC] = useState<SiteContent>(initial)
+  const [c, setC] = useState(initial)
+  // 'confirm': bấm Lưu khi khu vực Đang hot có thay đổi → bắt buộc xem trước rồi mới lưu.
+  const [preview, setPreview] = useState<null | 'view' | 'confirm'>(null)
   const dirty = JSON.stringify(c) !== JSON.stringify(initial)
+  const hotDirty = JSON.stringify(hotPayload(c.homeHot)) !== JSON.stringify(hotPayload(initial.homeHot))
+  const hiddenCount = initial.homeHot.placeIds.length - (initial.homeHot.places ?? []).length
   const errors = save.error ? fieldErrors(save.error) : {}
   const set = <K extends keyof SiteContent>(key: K, value: Partial<SiteContent[K]>) => setC((cur) => ({ ...cur, [key]: { ...cur[key], ...value } }))
 
@@ -35,9 +41,19 @@ function ContentEditor({ initial, updatedAt }: { initial: SiteContent; updatedAt
 
   const submit = () =>
     save.mutate(
-      { ...c, faq: c.faq.filter((f) => f.question.trim() || f.answer.trim()) },
-      { onSuccess: () => toast.show('Đã lưu nội dung. Web người dùng cập nhật trong vài phút.') },
+      { ...c, homeHot: hotPayload(c.homeHot), faq: c.faq.filter((f) => f.question.trim() || f.answer.trim()) },
+      {
+        onSuccess: (saved) => {
+          setPreview(null)
+          // Đồng bộ lại để thẻ quán (places) trong form khớp server, tránh form báo "chưa lưu".
+          const { updatedAt: _a, updatedBy: _b, ...next } = saved
+          setC({ ...next, homeHot: next.homeHot ?? EMPTY_HOT })
+          toast.show('Đã lưu nội dung. Web người dùng cập nhật trong vài phút.')
+        },
+        onError: () => setPreview(null),
+      },
     )
+  const requestSave = () => (hotDirty ? setPreview('confirm') : submit())
 
   return (
     <>
@@ -52,7 +68,7 @@ function ContentEditor({ initial, updatedAt }: { initial: SiteContent; updatedAt
           </>
         }
         actions={
-          <PrimaryButton pending={save.isPending} disabled={!dirty} onClick={submit}>
+          <PrimaryButton pending={save.isPending} disabled={!dirty} onClick={requestSave}>
             Lưu nội dung
           </PrimaryButton>
         }
@@ -98,6 +114,14 @@ function ContentEditor({ initial, updatedAt }: { initial: SiteContent; updatedAt
             </Field.Root>
           </div>
         </Panel>
+
+        <HotEditor
+          value={c.homeHot}
+          onChange={(homeHot) => setC((cur) => ({ ...cur, homeHot }))}
+          onPreview={() => setPreview(hotDirty ? 'confirm' : 'view')}
+          errors={errors}
+          hiddenCount={hiddenCount}
+        />
 
         <Panel
           title="Câu hỏi thường gặp"
@@ -180,6 +204,14 @@ function ContentEditor({ initial, updatedAt }: { initial: SiteContent; updatedAt
           </Field.Root>
         </Panel>
       </div>
+      {preview && (
+        <HotPreviewDialog
+          hot={c.homeHot}
+          onClose={() => setPreview(null)}
+          onConfirm={preview === 'confirm' ? submit : undefined}
+          pending={save.isPending}
+        />
+      )}
     </>
   )
 }

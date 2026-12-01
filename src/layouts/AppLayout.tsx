@@ -10,6 +10,7 @@ import { ListDock } from '../components/cart/ListDock.tsx'
 import { NotificationBell } from '../components/notifications/NotificationBell.tsx'
 import { Logo } from '../components/ui/Logo.tsx'
 import { MockDataBanner } from './MockDataBanner.tsx'
+import { PeachBackdrop } from '../components/ui/PeachBackdrop.tsx'
 
 // Điều hướng chính (CR-002): tab Đã lưu thay bằng icon giỏ hẹn ở header.
 const NAV = [
@@ -39,14 +40,15 @@ export function AppLayout() {
   const showDock = member && BROWSE_ROUTES.some((r) => r.test(pathname))
   const site = useSiteContent().data
 
+  // Nền ngoài khung: cùng tông đào–hồng với ảnh "Sunset Peach" nhưng đậm hơn một chút để khung giữa nổi lên.
   return (
-    <div className="min-h-dvh overflow-x-clip bg-[#fdf4f5] pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="theme-peach min-h-dvh overflow-x-clip bg-[#f8dfd2] bg-[linear-gradient(135deg,#f9e2cc_0%,#f8dcd3_50%,#f4d5e0_100%)] bg-fixed pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">
       <a href="#main" className="sr-only z-50 rounded-control bg-white px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Bỏ qua đến nội dung chính
       </a>
       <MockDataBanner />
       {site?.homeBanner.enabled && site.homeBanner.text && <SiteBanner text={site.homeBanner.text} linkUrl={site.homeBanner.linkUrl} />}
-      <header className="sticky top-0 z-40 border-b border-[#efe3e6] bg-[#fcf3f4]/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-[#f0cdbf]/70 bg-[#fbe6d8]/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-4xl items-center gap-6 px-4 md:px-6">
           <Logo />
           <nav aria-label="Điều hướng chính" className="hidden flex-1 items-center gap-2 md:flex">
@@ -57,7 +59,7 @@ export function AppLayout() {
                 end={n.end}
                 className={({ isActive }) =>
                   `relative rounded-full px-4 py-1.5 text-[15px] whitespace-nowrap transition-colors ${
-                    isActive ? 'bg-[#d5dcfe] font-semibold text-[#23304e]' : 'text-[#4a5578] hover:text-[#23304e]'
+                    isActive ? 'bg-[#f6c4ae] font-semibold text-[#23304e] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.6)]' : 'text-[#4a5578] hover:bg-white/45 hover:text-[#23304e]'
                   }`
                 }
               >
@@ -81,8 +83,14 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto max-w-4xl px-4 py-5 md:px-6 md:py-7">
-        <Outlet />
+      <main id="main" className="mx-auto max-w-4xl px-2 pt-3 pb-2 sm:px-4 md:pt-5">
+        {/* Khung nội dung giữa với nền "Sunset Peach" (khách cung cấp); bên ngoài khung giữ nền trang như cũ. */}
+        <div className="relative min-h-[calc(100dvh-8rem)] rounded-[28px] border border-white/70 bg-[#fbe6dc] px-3 py-4 shadow-[0_12px_40px_rgba(196,120,110,0.18)] sm:px-4 md:px-6 md:py-6">
+          <PeachBackdrop />
+          <div className="relative">
+            <Outlet />
+          </div>
+        </div>
       </main>
 
       <CompareTray />

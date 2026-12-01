@@ -33,6 +33,13 @@ export function resolveActiveList(lists: Schemas['SavedListSummary'][] | undefin
   return lists.find((l) => l.id === activeId) ?? lists.find((l) => !l.isDefault) ?? null
 }
 
+/** State điều hướng: trang đích làm nút "+" nhấp nháy ~3s để gợi ý cách thêm địa điểm vào danh sách. */
+export const ADD_HINT_STATE = { highlightAdd: true } as const
+
+export function hasAddHint(state: unknown) {
+  return typeof state === 'object' && state !== null && (state as { highlightAdd?: unknown }).highlightAdd === true
+}
+
 /** Nút tim: 1 chạm lưu vào / bỏ khỏi "Đã lưu". Khách chưa đăng nhập → đăng nhập rồi quay lại (UX-06). */
 export function SaveButton({ placeId, placeName, variant = 'icon' }: { placeId: string; placeName: string; variant?: 'icon' | 'labelled' | 'glass' }) {
   const { state } = useAuth()
@@ -124,6 +131,7 @@ export function AddToListButton({ place, className = '', variant = 'icon' }: { p
   const toast = useToast()
   const button = useRef<HTMLButtonElement>(null)
   const busy = addPlace.isPending || create.isPending
+  const hint = hasAddHint(location.state) ? 'animate-add-hint' : ''
 
   const add = async () => {
     if (!member) {
@@ -158,7 +166,7 @@ export function AddToListButton({ place, className = '', variant = 'icon' }: { p
         aria-label={`Thêm ${place.name} vào danh sách`}
         onClick={() => void add()}
         disabled={busy}
-        className={`inline-flex size-7 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs transition-colors hover:bg-black/55 disabled:opacity-50 ${className}`}
+        className={`inline-flex size-7 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs transition-colors hover:bg-black/55 disabled:opacity-50 ${hint} ${className}`}
       >
         <Plus size={16} strokeWidth={2.75} aria-hidden="true" />
       </button>
@@ -171,7 +179,7 @@ export function AddToListButton({ place, className = '', variant = 'icon' }: { p
       label={`Thêm ${place.name} vào danh sách`}
       onClick={() => void add()}
       disabled={busy}
-      className={`bg-white/95 text-action shadow-sm ${className}`}
+      className={`bg-white/95 text-action shadow-sm ${hint} ${className}`}
     >
       <Plus size={22} strokeWidth={2.5} aria-hidden="true" />
     </IconButton>

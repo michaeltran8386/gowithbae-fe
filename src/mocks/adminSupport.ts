@@ -6,6 +6,8 @@
 import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client.ts'
 import { adminDb } from './admin.ts'
+import { toCard } from './data.ts'
+import { findPlace, isVisible } from './db.ts'
 
 const API = '*/api/v1'
 const json = HttpResponse.json
@@ -42,6 +44,7 @@ export function resetSupportDb() {
     privacy: { body: '# Dữ liệu chúng tôi lưu\n\n- Email đăng nhập\n- Lịch sử phiên đăng nhập (thời điểm, IP, thiết bị)' },
     contact: { email: 'hello@gowithbae.test', phone: null, address: null, facebook: null },
     footer: { text: '© GoWithBae' },
+    homeHot: { title: 'Đang hot', tagline: '', placeIds: [] },
     updatedAt: null,
     updatedBy: null,
   }
@@ -82,14 +85,32 @@ export function resetSupportDb() {
 resetSupportDb()
 
 const BANNER_LINK = /^(https?:\/\/|\/)/
+const MAX_HOT = 4
+
+/** Giống server: gắn thẻ của các nơi còn hiển thị theo đúng thứ tự admin chọn. */
+function withHotPlaces<T extends Schemas['SiteContent']>(c: T): T {
+  const hot = c.homeHot ?? { title: 'Đang hot', tagline: '', placeIds: [] }
+  const places = hot.placeIds.filter(isVisible).map((id) => toCard(findPlace(id)!))
+  return { ...c, homeHot: { title: hot.title, tagline: hot.tagline, placeIds: hot.placeIds, places } }
+}
+
+function hotError(hot: Schemas['SiteContent']['homeHot']) {
+  if (!hot) return null
+  const bad = (field: string, message: string) => problem(400, 'Dữ liệu không hợp lệ', { errors: [{ field, message }] })
+  if (!hot.title.trim()) return bad('homeHot.title', 'Bắt buộc')
+  if (hot.placeIds.length > MAX_HOT) return bad('homeHot.placeIds', `Tối đa ${MAX_HOT} địa điểm`)
+  if (new Set(hot.placeIds).size !== hot.placeIds.length) return bad('homeHot.placeIds', 'Mỗi địa điểm chỉ chọn một lần')
+  if (hot.placeIds.some((id) => !isVisible(id))) return bad('homeHot.placeIds', 'Có địa điểm không tồn tại hoặc chưa hiển thị')
+  return null
+}
 
 export const supportHandlers = [
   // ───────── Nội dung web ─────────
   http.get(`${API}/site-content`, () => {
     const { updatedAt: _a, updatedBy: _b, ...pub } = supportDb.content
-    return json(pub satisfies Schemas['SiteContent'])
+    return json(withHotPlaces(pub) satisfies Schemas['SiteContent'])
   }),
-  http.get(`${API}/admin/site-content`, ({ request }) => (isAdmin(request) ? json(supportDb.content) : unauthorized())),
+  http.get(`${API}/admin/site-content`, ({ request }) => (isAdmin(request) ? json(withHotPlaces(supportDb.content)) : unauthorized())),
   http.put(`${API}/admin/site-content`, async ({ request }) => {
     if (!isAdmin(request)) return unauthorized()
     const body = (await request.json()) as Schemas['SiteContent']
@@ -97,8 +118,13 @@ export const supportHandlers = [
       return problem(400, 'Dữ liệu không hợp lệ', { errors: [{ field: 'homeBanner.text', message: 'Bật banner thì cần nội dung' }] })
     if (body.homeBanner.linkUrl && !BANNER_LINK.test(body.homeBanner.linkUrl))
       return problem(400, 'Dữ liệu không hợp lệ', { errors: [{ field: 'homeBanner.linkUrl', message: 'Link phải bắt đầu bằng http(s):// hoặc /' }] })
-    supportDb.content = { ...body, updatedAt: new Date().toISOString(), updatedBy: adminDb.admin.id }
-    return json(supportDb.content)
+    const hotProblem = hotError(body.homeHot)
+    if (hotProblem) return hotProblem
+    const homeHot = body.homeHot
+      ? { title: body.homeHot.title.trim(), tagline: body.homeHot.tagline.trim(), placeIds: body.homeHot.placeIds }
+      : supportDb.content.homeHot
+    supportDb.content = { ...body, homeHot, updatedAt: new Date().toISOString(), updatedBy: adminDb.admin.id }
+    return json(withHotPlaces(supportDb.content))
   }),
 
   // ───────── Thông báo ─────────

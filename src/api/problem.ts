@@ -60,7 +60,7 @@ const CODE_MESSAGES: Record<string, string> = {
   GOOGLE_TOKEN_INVALID: 'Không xác minh được tài khoản Google, vui lòng thử lại',
   GOOGLE_EMAIL_UNVERIFIED: 'Email Google của bạn chưa được xác minh',
   GOOGLE_ACCOUNT_CONFLICT: 'Email này đã gắn với một tài khoản Google khác. Hãy liên hệ hỗ trợ.',
-  DEFAULT_LIST_LOCKED: 'Không thể đổi tên hoặc xóa danh sách “Đã lưu”',
+  DEFAULT_LIST_LOCKED: 'Không thể xóa danh sách mặc định',
   LIST_HAS_ACTIVE_SESSION: 'Danh sách này đang có phiên cùng chọn. Mở phiên đó để chia sẻ tiếp.',
 }
 

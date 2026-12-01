@@ -6,6 +6,7 @@ import { useMyChoiceSessions } from '../hooks/choice.ts'
 import { useNow } from '../hooks/useNow.ts'
 import { PlanCard } from '../components/plan/PlanCard.tsx'
 import { VisitReminderTicket } from '../components/plan/VisitReminder.tsx'
+import { ADD_HINT_STATE } from '../components/place/SaveToList.tsx'
 import { ButtonLink } from '../components/ui/Button.tsx'
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/StateView.tsx'
 
@@ -102,7 +103,7 @@ export function PlansPage() {
         ) : list.length === 0 ? (
           <EmptyState
             title={tab === 'upcoming' ? 'Chưa có buổi hẹn sắp tới' : tab === 'past' ? 'Chưa có buổi hẹn đã qua' : 'Không có buổi hẹn đã hủy'}
-            action={tab === 'upcoming' ? <ButtonLink to="/">Khám phá địa điểm</ButtonLink> : undefined}
+            action={tab === 'upcoming' ? <ButtonLink to="/" state={ADD_HINT_STATE}>Khám phá địa điểm</ButtonLink> : undefined}
           >
             {tab === 'upcoming' && 'Chọn một nơi rồi bấm “Lên kế hoạch” để tạo buổi hẹn.'}
           </EmptyState>

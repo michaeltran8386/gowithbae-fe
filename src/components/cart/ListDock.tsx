@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Check, ChevronRight, Plus } from 'lucide-react'
+import { Check, ChevronRight, Pencil, Plus, X } from 'lucide-react'
 import { nextListName, useCart } from '../../app/cart.tsx'
-import { problemMessage } from '../../api/problem.ts'
+import type { Schemas } from '../../api/client.ts'
+import { fieldErrors, problemMessage } from '../../api/problem.ts'
 import { useSavedListMutations, useSavedLists } from '../../hooks/saved.ts'
 import { resolveActiveList } from '../place/SaveToList.tsx'
 import { Heart } from '../ui/Heart.tsx'
@@ -21,6 +22,7 @@ export function ListDock() {
   const toast = useToast()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const panelId = useId()
   const root = useRef<HTMLDivElement>(null)
   const active = resolveActiveList(lists.data, cart.state.activeListId)
@@ -46,7 +48,8 @@ export function ListDock() {
     create.mutate(nextListName(lists.data ?? []), {
       onSuccess: (l) => {
         cart.actions.setActiveList(l.id)
-        toast.show(`Đã tạo “${l.name}”. Bấm + trên địa điểm để thêm vào.`)
+        setEditingId(l.id) // vừa tạo thì mở luôn ô đặt tên, khỏi kẹt với "Danh sách N"
+        toast.show(`Đã tạo “${l.name}”. Bấm + trên địa điểm để thêm vào.`, { duration: 7000 })
       },
       onError: (e) => toast.show(problemMessage(e), { tone: 'error' }),
     })
@@ -62,7 +65,10 @@ export function ListDock() {
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={active ? `Danh sách đang chọn: ${active.name}, ${count} địa điểm` : 'Danh sách: chưa có danh sách'}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setOpen((o) => !o)
+          setEditingId(null)
+        }}
         className="relative flex size-13 items-center justify-center rounded-full border border-line bg-white text-action shadow-raised transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-action"
       >
         <ListIcon size={26} />
@@ -82,27 +88,23 @@ export function ListDock() {
         >
           <p className="px-1 text-[13px] text-ink-muted">Nút + sẽ thêm vào:</p>
           <ul className="mt-2 flex max-h-64 flex-col gap-1 overflow-y-auto">
-            {lists.data?.map((l) => {
-              const selected = l.id === active?.id
-              return (
-                <li key={l.id}>
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
+            {lists.data?.map((l) => (
+              <li key={l.id}>
+                {editingId === l.id ? (
+                  <RenameRow list={l} onDone={() => setEditingId(null)} />
+                ) : (
+                  <DockRow
+                    list={l}
+                    selected={l.id === active?.id}
+                    onSelect={() => {
                       cart.actions.setActiveList(l.id)
                       setOpen(false)
                     }}
-                    className={`flex min-h-11 w-full items-center gap-2 rounded-control px-3 text-left text-sm ${selected ? 'bg-action-soft font-semibold text-action' : 'hover:bg-page'}`}
-                  >
-                    {l.isDefault ? <Heart size={16} /> : <span className="size-4" aria-hidden="true" />}
-                    <span className="min-w-0 flex-1 truncate">{l.name}</span>
-                    <span className="text-[12px] text-ink-muted tabular">{l.placeCount}</span>
-                    {selected && <Check size={16} aria-hidden="true" />}
-                  </button>
-                </li>
-              )
-            })}
+                    onRename={() => setEditingId(l.id)}
+                  />
+                )}
+              </li>
+            ))}
           </ul>
           <div className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
             <button
@@ -134,5 +136,121 @@ export function ListDock() {
         </div>
       )}
     </div>
+  )
+}
+
+function DockRow({
+  list,
+  selected,
+  onSelect,
+  onRename,
+}: {
+  list: Schemas['SavedListSummary']
+  selected: boolean
+  onSelect: () => void
+  onRename: () => void
+}) {
+  return (
+    <div className={`group flex items-center rounded-control ${selected ? 'bg-action-soft text-action' : 'hover:bg-page'}`}>
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={onSelect}
+        className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control pl-3 text-left text-sm ${selected ? 'font-semibold' : ''}`}
+      >
+        {list.isDefault ? <Heart size={16} /> : <span className="size-4 shrink-0" aria-hidden="true" />}
+        <span className="min-w-0 flex-1 truncate">{list.name}</span>
+        <span className="text-[12px] text-ink-muted tabular">{list.placeCount}</span>
+        {selected && <Check size={16} className="shrink-0" aria-hidden="true" />}
+      </button>
+      <button
+        type="button"
+        aria-label={`Đổi tên ${list.name}`}
+        title="Đổi tên"
+        onClick={onRename}
+        className="ml-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-white hover:text-action focus-visible:outline-2 focus-visible:outline-action"
+      >
+        <Pencil size={15} aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
+
+/** Sửa tên ngay trong panel: Enter lưu, Esc hoặc nút X để hủy. */
+function RenameRow({ list, onDone }: { list: Schemas['SavedListSummary']; onDone: () => void }) {
+  const { rename } = useSavedListMutations()
+  const toast = useToast()
+  const [name, setName] = useState(list.name)
+  const [error, setError] = useState<string | null>(null)
+  const errorId = useId()
+
+  const submit = () => {
+    const next = name.trim()
+    if (!next) return setError('Hãy đặt tên danh sách')
+    if (next === list.name) return onDone()
+    rename.mutate(
+      { listId: list.id, name: next },
+      {
+        onSuccess: () => {
+          toast.show(`Đã đổi tên thành “${next}”`)
+          onDone()
+        },
+        onError: (e) => setError(fieldErrors(e).name ?? problemMessage(e)),
+      },
+    )
+  }
+
+  return (
+    <form
+      className="rounded-control bg-action-soft p-1.5"
+      onSubmit={(e) => {
+        e.preventDefault()
+        submit()
+      }}
+    >
+      <div className="flex items-center gap-1">
+        <input
+          autoFocus
+          value={name}
+          maxLength={100}
+          aria-label={`Tên mới cho ${list.name}`}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => {
+            setName(e.target.value)
+            setError(null)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation() // chỉ hủy sửa, không đóng cả panel
+              onDone()
+            }
+          }}
+          className="min-h-9 min-w-0 flex-1 rounded-control border border-line bg-white px-2.5 text-sm focus:border-action focus:outline-none"
+        />
+        <button
+          type="submit"
+          aria-label="Lưu tên"
+          disabled={rename.isPending}
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-action text-white hover:bg-action-hover disabled:opacity-60"
+        >
+          <Check size={16} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="Hủy đổi tên"
+          onClick={onDone}
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-white"
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
+      {error && (
+        <p id={errorId} role="alert" className="px-1 pt-1 text-[12px] text-danger">
+          {error}
+        </p>
+      )}
+    </form>
   )
 }

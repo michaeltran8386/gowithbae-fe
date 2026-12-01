@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 
 type Toast = { id: number; message: string; tone: 'info' | 'error'; action?: { label: string; onClick: () => void } }
 type ToastApi = {
-  show: (message: string, options?: { tone?: Toast['tone']; action?: Toast['action'] }) => void
+  show: (message: string, options?: { tone?: Toast['tone']; action?: Toast['action']; duration?: number }) => void
 }
 
 const ToastContext = createContext<ToastApi | null>(null)
@@ -24,7 +24,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         const id = ++seq.current
         setHost(typeof document === 'undefined' ? null : document.querySelector<HTMLDialogElement>('dialog[open][data-toast-host]'))
         setToasts((all) => [...all.slice(-2), { id, message, tone: options.tone ?? 'info', action: options.action }])
-        setTimeout(() => dismiss(id), options.action ? 6000 : 4000)
+        setTimeout(() => dismiss(id), options.duration ?? (options.action ? 6000 : 4000))
       },
     }),
     [dismiss],
