@@ -134,6 +134,57 @@ describe('Yêu cầu hỗ trợ', () => {
     expect(await screen.findByText(/không trả lời thêm được/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Gửi trả lời' })).not.toBeInTheDocument()
   }, 20_000)
+
+  it('khách gửi kèm ảnh: admin thấy khung chat hai phía, xem ảnh đính kèm và phản hồi kèm ảnh', async () => {
+    const pngFile = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 'customer-bug.png', { type: 'image/png' })
+    const memberApp = renderApp('/account/support/new', { member: true })
+    await memberApp.user.type(await screen.findByLabelText('Chủ đề'), 'Lỗi không lưu quán')
+    await memberApp.user.type(screen.getByLabelText('Nội dung'), 'Kèm ảnh chụp màn hình lỗi')
+    await memberApp.user.upload(screen.getByLabelText(/Ảnh đính kèm/), pngFile)
+    await memberApp.user.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
+    const memberMain = screen.getByRole('main')
+    expect(await within(memberMain).findByRole('heading', { name: 'Lỗi không lưu quán' }, { timeout: 4000 })).toBeInTheDocument()
+    const createdTicketId = supportDb.tickets[0].id
+    memberApp.unmount()
+
+    const adminApp = renderAdmin(`/admin/tickets/${createdTicketId}`)
+    const thread = await screen.findByRole('list', { name: 'Lịch sử trao đổi' }, { timeout: 4000 })
+    const customerMsg = await within(thread).findByText('Kèm ảnh chụp màn hình lỗi')
+
+    // Tin nhắn khách căn trái (self-start) và ảnh tải qua endpoint bảo vệ hiển thị được
+    const customerBubble = customerMsg.closest('li')!
+    expect(customerBubble.className).toContain('self-start')
+    const customerThumb = await within(customerBubble).findByAltText('Ảnh đính kèm')
+    expect(customerThumb).toHaveAttribute('src', expect.stringMatching(/^(blob:|data:)/))
+
+    // Mở popup phóng to ảnh rồi đóng lại
+    await adminApp.user.click(within(customerBubble).getByRole('button', { name: /Xem Ảnh đính kèm/ }))
+    const previewDialog = await screen.findByRole('dialog', { name: 'Ảnh đính kèm' })
+    expect(within(previewDialog).getByRole('link', { name: /Tải ảnh/ })).toBeInTheDocument()
+    await adminApp.user.click(within(previewDialog).getByRole('button', { name: 'Đóng' }))
+
+    // Admin đính kèm ảnh trả lời khách
+    const replyPng = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 'guide.png', { type: 'image/png' })
+    await adminApp.user.upload(screen.getByLabelText('Chọn ảnh đính kèm (PNG hoặc JPEG)'), replyPng)
+    expect(screen.getByText('guide.png')).toBeInTheDocument()
+    await adminApp.user.type(screen.getByLabelText('Nội dung'), 'Đã gửi ảnh hướng dẫn cho bạn')
+    await adminApp.user.click(screen.getByRole('button', { name: 'Gửi trả lời' }))
+
+    const staffMsg = await within(thread).findByText('Đã gửi ảnh hướng dẫn cho bạn')
+    const staffBubble = staffMsg.closest('li')!
+    expect(staffBubble.className).toContain('self-end')
+    expect(await within(staffBubble).findByAltText('Ảnh đính kèm')).toBeInTheDocument()
+    adminApp.unmount()
+
+    // Khách mở lại ticket thấy tin nhắn phản hồi kèm ảnh của admin (bên trái) và tin của mình (bên phải)
+    renderApp(`/account/support/${createdTicketId}`, { member: true })
+    const userThread = await screen.findByRole('list', { name: 'Lịch sử trao đổi' }, { timeout: 4000 })
+    const userSideStaffBubble = (await within(userThread).findByText('Đã gửi ảnh hướng dẫn cho bạn')).closest('li')!
+    expect(userSideStaffBubble.className).toContain('self-start')
+    expect(await within(userSideStaffBubble).findByAltText('Ảnh đính kèm')).toBeInTheDocument()
+    const userSideSelfBubble = within(userThread).getByText('Kèm ảnh chụp màn hình lỗi').closest('li')!
+    expect(userSideSelfBubble.className).toContain('self-end')
+  }, 20_000)
 })
 
 describe('Phiên hết hạn trên trang công khai', () => {

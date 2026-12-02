@@ -83,6 +83,8 @@ export function useAdminPlaceReports(q: { status?: ReportStatus; page: number })
     queryKey: ['admin', 'place-reports', q],
     queryFn: () => unwrap(api.GET('/admin/place-reports', { params: { query: { status: q.status, page: q.page, size: 20 } } })),
     placeholderData: keepPreviousData,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -90,6 +92,8 @@ export function useAdminPlaceReport(reportId: string) {
   return useQuery({
     queryKey: ['admin', 'place-reports', 'detail', reportId],
     queryFn: () => unwrap(api.GET('/admin/place-reports/{reportId}', { params: { path: { reportId } } })),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -133,6 +137,8 @@ export function useAdminTickets(q: { status?: TicketStatus; page: number }) {
     queryKey: ['admin', 'tickets', q],
     queryFn: () => unwrap(api.GET('/admin/support-tickets', { params: { query: { status: q.status, page: q.page, size: 20 } } })),
     placeholderData: keepPreviousData,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -140,6 +146,8 @@ export function useAdminTicket(ticketId: string) {
   return useQuery({
     queryKey: ['admin', 'tickets', 'detail', ticketId],
     queryFn: () => unwrap(api.GET('/admin/support-tickets/{ticketId}', { params: { path: { ticketId } } })),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -148,7 +156,7 @@ export function useTicketMutations(ticketId: string) {
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'tickets'] })
   return {
     reply: useMutation({
-      mutationFn: (body: { body: string; visibility: Schemas['MessageVisibility'] }) =>
+      mutationFn: (body: { body: string; visibility: Schemas['MessageVisibility']; fileIds?: string[] }) =>
         unwrap(api.POST('/admin/support-tickets/{ticketId}/messages', { params: { path: { ticketId } }, body })),
       onSuccess: refresh,
     }),

@@ -7,7 +7,15 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client.ts'
 import { adminDb } from './admin.ts'
 import { toCard } from './data.ts'
-import { findPlace, isVisible } from './db.ts'
+import {
+  binaryFileResponse,
+  db,
+  findPlace,
+  isVisible,
+  mockAttachmentsFromIds,
+  withTicketFileUrls,
+  withTicketMessageUrls,
+} from './db.ts'
 
 const API = '*/api/v1'
 const json = HttpResponse.json
@@ -159,6 +167,12 @@ export const supportHandlers = [
     const r = supportDb.reports.find((x) => x.id === params.id)
     return r ? json(r) : problem(404, 'Không tìm thấy')
   }),
+  http.get(`${API}/admin/place-reports/:reportId/files/:fileId`, ({ request, params }) => {
+    if (!isAdmin(request)) return unauthorized()
+    const r = supportDb.reports.find((x) => x.id === params.reportId)
+    if (!r || r.attachment?.id !== params.fileId) return problem(404, 'Không tìm thấy')
+    return binaryFileResponse(String(params.fileId)) ?? problem(404, 'Không tìm thấy')
+  }),
   http.post(`${API}/admin/place-reports/:id/transitions`, async ({ request, params }) => {
     if (!isAdmin(request)) return unauthorized()
     const r = supportDb.reports.find((x) => x.id === params.id)
@@ -182,19 +196,45 @@ export const supportHandlers = [
   http.get(`${API}/admin/support-tickets/:id`, ({ request, params }) => {
     if (!isAdmin(request)) return unauthorized()
     const t = supportDb.tickets.find((x) => x.id === params.id)
-    return t ? json(t) : problem(404, 'Không tìm thấy')
+    return t ? json(withTicketFileUrls(t, true)) : problem(404, 'Không tìm thấy')
+  }),
+  http.get(`${API}/admin/support-tickets/:ticketId/files/:fileId`, ({ request, params }) => {
+    if (!isAdmin(request)) return unauthorized()
+    const t = supportDb.tickets.find((x) => x.id === params.ticketId)
+    if (!t) return problem(404, 'Không tìm thấy')
+    const allowed = t.messages.some((m) => m.attachments?.some((f) => f.id === params.fileId))
+    if (!allowed) return problem(404, 'Không tìm thấy')
+    return binaryFileResponse(String(params.fileId)) ?? problem(404, 'Không tìm thấy')
   }),
   http.post(`${API}/admin/support-tickets/:id/messages`, async ({ request, params }) => {
     if (!isAdmin(request)) return unauthorized()
     const t = supportDb.tickets.find((x) => x.id === params.id)
     if (!t) return problem(404, 'Không tìm thấy')
     if (t.status === 'CLOSED') return problem(409, 'Yêu cầu hỗ trợ đã đóng')
-    const { body, visibility } = (await request.json()) as { body: string; visibility: Schemas['MessageVisibility'] }
-    const msg: Schemas['SupportMessage'] = { id: crypto.randomUUID(), authorName: 'Chủ dự án', fromStaff: true, visibility, body, createdAt: new Date().toISOString() }
+    const { body, visibility, fileIds } = (await request.json()) as {
+      body: string
+      visibility: Schemas['MessageVisibility']
+      fileIds?: string[]
+    }
+    const msg: Schemas['SupportMessage'] = {
+      id: crypto.randomUUID(),
+      authorName: 'Chủ dự án',
+      fromStaff: true,
+      visibility,
+      body,
+      attachments: mockAttachmentsFromIds(fileIds),
+      createdAt: new Date().toISOString(),
+    }
     t.messages.push(msg)
     if (t.status === 'NEW' && visibility === 'PUBLIC') t.status = 'IN_PROGRESS'
     t.updatedAt = msg.createdAt
-    return json(msg, { status: 201 })
+    const memberTicket = db.tickets.find((x) => x.id === t.id)
+    if (memberTicket) {
+      memberTicket.messages.push({ ...msg })
+      memberTicket.status = t.status
+      memberTicket.updatedAt = t.updatedAt
+    }
+    return json(withTicketMessageUrls(msg, t.id, true), { status: 201 })
   }),
   http.post(`${API}/admin/support-tickets/:id/transitions`, async ({ request, params }) => {
     if (!isAdmin(request)) return unauthorized()
@@ -203,6 +243,11 @@ export const supportHandlers = [
     if (t.status === 'CLOSED') return problem(409, 'Yêu cầu hỗ trợ đã đóng, không thể mở lại')
     t.status = ((await request.json()) as { status: Schemas['TicketStatus'] }).status
     t.updatedAt = new Date().toISOString()
-    return json(t)
+    const memberTicket = db.tickets.find((x) => x.id === t.id)
+    if (memberTicket) {
+      memberTicket.status = t.status
+      memberTicket.updatedAt = t.updatedAt
+    }
+    return json(withTicketFileUrls(t, true))
   }),
 ]

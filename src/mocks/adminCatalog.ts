@@ -173,9 +173,6 @@ export const catalogHandlers = [
     p.updatedAt = new Date().toISOString()
     return json(withBlockers(p))
   }),
-  http.post(`${API}/uploads`, () =>
-    json({ id: crypto.randomUUID(), contentType: 'image/png', sizeBytes: 100, url: null } satisfies Schemas['StoredFile'], { status: 201 }),
-  ),
   http.post(`${API}/admin/places/:id/images`, async ({ request, params }) => {
     if (!isAdmin(request)) return unauthorized()
     const p = catalogDb.places.find((x) => x.id === params.id)

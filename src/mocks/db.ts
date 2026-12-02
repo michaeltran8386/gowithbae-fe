@@ -182,7 +182,63 @@ function createDb() {
       createdAt: daysFromNow(-11),
     },
   ]
-  return { me: meCopy, savedLists, sessions, plans, tickets, notifications, reports: 0, loggedIn: false }
+  return {
+    me: meCopy,
+    savedLists,
+    sessions,
+    plans,
+    tickets,
+    notifications,
+    reports: 0,
+    loggedIn: false,
+    uploadedFiles: new Map<string, MockUploadedFile>(),
+  }
+}
+
+export type MockUploadedFile = { id: string; contentType: string; sizeBytes: number; bytes: Uint8Array }
+
+export function mockAttachmentsFromIds(fileIds?: string[]): Schemas['StoredFile'][] {
+  if (!fileIds?.length) return []
+  const out: Schemas['StoredFile'][] = []
+  for (const id of fileIds) {
+    const file = db.uploadedFiles.get(id)
+    if (file) out.push({ id: file.id, contentType: file.contentType, sizeBytes: file.sizeBytes, url: null })
+  }
+  return out
+}
+
+export function withTicketMessageUrls(
+  msg: Schemas['SupportMessage'],
+  ticketId: string,
+  forAdmin: boolean,
+): Schemas['SupportMessage'] {
+  if (!msg.attachments?.length) return msg
+  const prefix = forAdmin ? '/api/v1/admin/support-tickets/' : '/api/v1/support-tickets/'
+  return {
+    ...msg,
+    attachments: msg.attachments.map((file) => ({
+      ...file,
+      url: `${prefix}${ticketId}/files/${file.id}`,
+    })),
+  }
+}
+
+export function withTicketFileUrls(ticket: Schemas['SupportTicketDetail'], forAdmin: boolean): Schemas['SupportTicketDetail'] {
+  return {
+    ...ticket,
+    messages: ticket.messages.map((msg) => withTicketMessageUrls(msg, ticket.id, forAdmin)),
+  }
+}
+
+export function binaryFileResponse(fileId: string): Response | null {
+  const stored = db.uploadedFiles.get(fileId)
+  if (!stored) return null
+  const copy = new Uint8Array(stored.bytes.byteLength)
+  copy.set(stored.bytes)
+  return new Response(copy.buffer, {
+    status: 200,
+    headers: { 'Content-Type': stored.contentType, 'Cache-Control': 'no-store' },
+  })
 }
 
 export let db = createDb()

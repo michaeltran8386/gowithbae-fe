@@ -1,10 +1,12 @@
 /**
  * Khôi phục và xóa tài khoản trong trang quản trị (MSW). Quy tắc thật ở backend có AccountDeletionApiTest.
  */
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { session } from '../api/client.ts'
 import { MOCK_ADMIN_TOKEN, adminDb } from '../mocks/admin.ts'
+import { server } from '../mocks/server.ts'
 import { renderApp } from './render.tsx'
 
 const PENDING = '0000000a-0000-4000-8000-000000000004' // roi-di@example.com, đang chờ xóa
@@ -69,5 +71,53 @@ describe('Xóa tài khoản đang hoạt động', () => {
     renderAdmin(`/admin/users/${adminDb.admin.id}`)
     expect(await screen.findByRole('button', { name: 'Vai trò' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Xóa tài khoản' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Thành viên yêu cầu xóa tài khoản (/account)', () => {
+  it('báo lỗi khi gõ sai chữ XÓA; gõ đúng thì gửi yêu cầu, không gọi /auth/logout và về trang chủ', async () => {
+    let logoutCalled = false
+    server.use(
+      http.post('*/api/v1/auth/logout', () => {
+        logoutCalled = true
+        return HttpResponse.json({ status: 401, title: 'Chưa đăng nhập', detail: 'Chưa đăng nhập' }, { status: 401 })
+      }),
+    )
+
+    const { user: ui, router } = renderApp('/account', { member: true })
+    await ui.click(await screen.findByRole('button', { name: 'Yêu cầu xóa tài khoản' }))
+    const dialog = await screen.findByRole('dialog')
+
+    await ui.type(within(dialog).getByLabelText(/Gõ “XÓA”/), 'xoa')
+    await ui.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu xóa' }))
+    expect(within(dialog).getByText(/Hãy gõ đúng chữ “XÓA”/)).toBeInTheDocument()
+
+    await ui.clear(within(dialog).getByLabelText(/Gõ “XÓA”/))
+    await ui.type(within(dialog).getByLabelText(/Gõ “XÓA”/), 'XÓA')
+    await ui.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu xóa' }))
+
+    expect(await screen.findByText('Đã nhận yêu cầu xóa tài khoản')).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(session.getAccessToken()).toBeNull()
+    expect(logoutCalled).toBe(false)
+  })
+
+  it('hiển thị lỗi từ API ngay trong hộp thoại khi không đủ điều kiện xóa', async () => {
+    server.use(
+      http.post('*/api/v1/me/deletion-request', () =>
+        HttpResponse.json(
+          { status: 409, title: 'Xung đột trạng thái', detail: 'Không thể xóa quản trị viên tối cao duy nhất', code: 'LAST_SUPER_ADMIN' },
+          { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    )
+
+    const { user: ui } = renderApp('/account', { member: true })
+    await ui.click(await screen.findByRole('button', { name: 'Yêu cầu xóa tài khoản' }))
+    const dialog = await screen.findByRole('dialog')
+    await ui.type(within(dialog).getByLabelText(/Gõ “XÓA”/), 'XÓA')
+    await ui.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu xóa' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Không thể xóa quản trị viên tối cao duy nhất')
   })
 })

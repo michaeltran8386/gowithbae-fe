@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { ArrowLeft, Lock } from 'lucide-react'
+import { ArrowLeft, Lock, RefreshCw, Send } from 'lucide-react'
 import { adminProblemMessage } from '../../api/problem.ts'
 import {
   TICKET_CATEGORY_LABELS,
@@ -10,6 +10,12 @@ import {
   useTicketMutations,
   type TicketStatus,
 } from '../../hooks/adminSupport.ts'
+import {
+  AttachmentGallery,
+  SupportAttachmentPickerButton,
+  SupportAttachmentPreviewStrip,
+} from '../../components/support/AttachmentGallery.tsx'
+import { useSupportAttachmentQueue } from '../../hooks/supportAttachments.ts'
 import { PageHeader, Pagination, Panel, Table, td, th } from '../../components/admin/AdminUi.tsx'
 import { Field } from '../../components/ui/Field.tsx'
 import { PrimaryButton, SecondaryButton } from '../../components/ui/Button.tsx'
@@ -44,7 +50,18 @@ export function AdminTicketsPage() {
 
   return (
     <>
-      <PageHeader title="Yêu cầu hỗ trợ" description="Trả lời công khai thì thành viên nhận thông báo. Ghi chú nội bộ không bao giờ hiện cho thành viên." />
+      <PageHeader
+        title="Yêu cầu hỗ trợ"
+        description="Trả lời công khai thì thành viên nhận thông báo. Ghi chú nội bộ không bao giờ hiện cho thành viên."
+        actions={
+          <SecondaryButton
+            icon={<RefreshCw size={15} className={tickets.isFetching ? 'animate-spin' : ''} aria-hidden="true" />}
+            onClick={() => void tickets.refetch()}
+          >
+            Làm mới
+          </SecondaryButton>
+        }
+      />
       <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Lọc trạng thái">
         {FILTERS.map((s) => (
           <button
@@ -105,17 +122,42 @@ export function AdminTicketDetailPage() {
   const [body, setBody] = useState('')
   const [internal, setInternal] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
+  const attachments = useSupportAttachmentQueue()
+  const threadRef = useRef<HTMLDivElement>(null)
+  const messageCount = ticket.data?.messages.length ?? 0
+
+  useEffect(() => {
+    const el = threadRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [messageCount])
 
   if (ticket.isPending) return <LoadingState />
   if (ticket.isError) return <ErrorState error={ticket.error} onRetry={() => ticket.refetch()} />
   const t = ticket.data
   const closed = t.status === 'CLOSED'
+  const sending = attachments.uploading || m.reply.isPending
 
-  const reply = () =>
+  async function reply() {
+    const text = body.trim()
+    if (!text || sending) return
+    const fileIds = await attachments.uploadAll()
+    if (fileIds === null) return
     m.reply.mutate(
-      { body: body.trim(), visibility: internal ? 'INTERNAL' : 'PUBLIC' },
-      { onSuccess: () => (setBody(''), toast.show(internal ? 'Đã thêm ghi chú nội bộ' : 'Đã gửi trả lời')) },
+      {
+        body: text,
+        visibility: internal ? 'INTERNAL' : 'PUBLIC',
+        ...(fileIds.length > 0 ? { fileIds } : {}),
+      },
+      {
+        onSuccess: () => {
+          setBody('')
+          attachments.clear()
+          toast.show(internal ? 'Đã thêm ghi chú nội bộ' : 'Đã gửi trả lời')
+        },
+      },
     )
+  }
+
   const move = (status: TicketStatus) =>
     m.transition.mutate(status, {
       onSuccess: () => (setConfirmClose(false), toast.show(`Đã chuyển sang “${TICKET_STATUS_LABELS[status]}”`)),
@@ -136,56 +178,120 @@ export function AdminTicketDetailPage() {
         }
       />
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-        <div className="flex flex-col gap-4">
-          <Panel title="Hội thoại">
-            <ol className="flex flex-col gap-3">
-              {t.messages.map((msg) => (
-                <li
-                  key={msg.id}
-                  className={`rounded-control border px-3 py-2 text-sm ${msg.visibility === 'INTERNAL' ? 'border-dashed border-attention bg-peach-50' : msg.fromStaff ? 'border-action/30 bg-action-soft' : 'border-line bg-white'}`}
-                >
-                  <p className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-muted">
-                    <b className="text-ink">{msg.authorName}</b>
-                    {msg.fromStaff && <span>Hỗ trợ</span>}
-                    {msg.visibility === 'INTERNAL' && (
-                      <span className="inline-flex items-center gap-1 font-semibold text-attention">
-                        <Lock size={12} aria-hidden="true" /> Ghi chú nội bộ
-                      </span>
-                    )}
-                    <span>{formatDateTime(msg.createdAt)}</span>
-                  </p>
-                  <p className="whitespace-pre-wrap">{msg.body}</p>
-                  {msg.attachments && msg.attachments.length > 0 && <p className="mt-1 text-[12px] text-ink-muted">{msg.attachments.length} tệp đính kèm</p>}
-                </li>
-              ))}
+        <section aria-label="Hội thoại hỗ trợ" className="flex flex-col overflow-hidden rounded-block border border-line bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <h2 className="text-sm font-bold text-ink">Hội thoại</h2>
+            <span className="text-xs text-ink-muted tabular">{t.messages.length} tin nhắn</span>
+          </div>
+
+          <div ref={threadRef} className="max-h-[520px] min-h-[280px] overflow-y-auto bg-page/45 p-4">
+            <ol className="flex flex-col gap-3" aria-label="Lịch sử trao đổi">
+              {t.messages.map((msg) => {
+                const isInternal = msg.visibility === 'INTERNAL'
+                const bubbleTone = isInternal
+                  ? 'self-end rounded-2xl rounded-tr-sm border border-dashed border-attention/60 bg-peach-50'
+                  : msg.fromStaff
+                    ? 'self-end rounded-2xl rounded-tr-sm border border-action/25 bg-action-soft'
+                    : 'self-start rounded-2xl rounded-tl-sm border border-line bg-white shadow-xs'
+                return (
+                  <li key={msg.id} className={`max-w-[85%] px-4 py-3 text-sm ${bubbleTone}`}>
+                    <p className="mb-1 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-muted">
+                      <b className="text-ink">{msg.authorName}</b>
+                      {msg.fromStaff ? (
+                        <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-medium text-action-hover">Hỗ trợ</span>
+                      ) : (
+                        <span className="rounded-full bg-page px-2 py-0.5 text-[11px] font-medium text-ink-muted">Khách hàng</span>
+                      )}
+                      {isInternal && (
+                        <span className="inline-flex items-center gap-1 font-semibold text-attention">
+                          <Lock size={12} aria-hidden="true" /> Ghi chú nội bộ
+                        </span>
+                      )}
+                    </p>
+                    <p className="break-words whitespace-pre-wrap text-ink">{msg.body}</p>
+                    <AttachmentGallery attachments={msg.attachments} className="mt-2.5" />
+                    <p className="mt-1.5 text-[11px] text-ink-muted tabular">{formatDateTime(msg.createdAt)}</p>
+                  </li>
+                )
+              })}
             </ol>
-          </Panel>
+          </div>
+
           {closed ? (
-            <p className="text-sm text-ink-muted">Yêu cầu đã đóng, không trả lời thêm được.</p>
+            <p className="border-t border-line bg-page/60 px-4 py-3 text-sm text-ink-muted">
+              Yêu cầu đã đóng, không trả lời thêm được.
+            </p>
           ) : (
-            <Panel title={internal ? 'Ghi chú nội bộ' : 'Trả lời thành viên'}>
-              <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 border-t border-line bg-surface p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex gap-1.5" role="group" aria-label="Loại tin nhắn">
-                  <button type="button" aria-pressed={!internal} className={`rounded-full border px-3 py-1 text-sm ${!internal ? 'border-action bg-action-soft font-semibold text-action' : 'border-line'}`} onClick={() => setInternal(false)}>
+                  <button
+                    type="button"
+                    aria-pressed={!internal}
+                    className={`rounded-full border px-3 py-1 text-sm ${!internal ? 'border-action bg-action-soft font-semibold text-action' : 'border-line'}`}
+                    onClick={() => setInternal(false)}
+                  >
                     Trả lời công khai
                   </button>
-                  <button type="button" aria-pressed={internal} className={`rounded-full border px-3 py-1 text-sm ${internal ? 'border-attention bg-peach-50 font-semibold text-attention' : 'border-line'}`} onClick={() => setInternal(true)}>
+                  <button
+                    type="button"
+                    aria-pressed={internal}
+                    className={`rounded-full border px-3 py-1 text-sm ${internal ? 'border-attention bg-peach-50 font-semibold text-attention' : 'border-line'}`}
+                    onClick={() => setInternal(true)}
+                  >
                     Ghi chú nội bộ
                   </button>
                 </div>
-                <Field.Root hint>
-                  <Field.Label>Nội dung</Field.Label>
-                  <Field.Hint>{internal ? 'Chỉ quản trị viên thấy.' : 'Thành viên thấy và nhận thông báo.'}</Field.Hint>
-                  <Field.Textarea rows={4} maxLength={5000} value={body} onChange={(e) => setBody(e.target.value)} />
-                </Field.Root>
-                {m.reply.error && <p role="alert" className="text-sm text-danger">{adminProblemMessage(m.reply.error)}</p>}
-                <PrimaryButton className="self-start" pending={m.reply.isPending} disabled={!body.trim()} onClick={reply}>
+              </div>
+
+              <SupportAttachmentPreviewStrip
+                items={attachments.items}
+                onRemove={attachments.removeFile}
+                error={attachments.error}
+              />
+
+              <Field.Root hint>
+                <Field.Label>Nội dung</Field.Label>
+                <Field.Hint>{internal ? 'Chỉ quản trị viên thấy.' : 'Thành viên thấy và nhận thông báo.'}</Field.Hint>
+                <Field.Textarea
+                  rows={3}
+                  maxLength={5000}
+                  placeholder={internal ? 'Nhập ghi chú nội bộ...' : 'Nhập tin nhắn trả lời khách hàng...'}
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && body.trim() && !sending) {
+                      e.preventDefault()
+                      void reply()
+                    }
+                  }}
+                />
+              </Field.Root>
+
+              {m.reply.error && (
+                <p role="alert" className="text-sm text-danger">
+                  {adminProblemMessage(m.reply.error)}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <SupportAttachmentPickerButton
+                  onSelect={attachments.addFiles}
+                  disabled={sending}
+                  count={attachments.items.length}
+                />
+                <PrimaryButton
+                  icon={<Send size={15} aria-hidden="true" />}
+                  pending={sending}
+                  disabled={!body.trim()}
+                  onClick={() => void reply()}
+                >
                   {internal ? 'Lưu ghi chú' : 'Gửi trả lời'}
                 </PrimaryButton>
               </div>
-            </Panel>
+            </div>
           )}
-        </div>
+        </section>
         <Panel title="Trạng thái">
           {closed ? (
             <p className="text-sm text-ink-muted">Đã đóng. Thành viên cần tạo yêu cầu mới nếu còn vướng.</p>

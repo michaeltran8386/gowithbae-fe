@@ -49,13 +49,20 @@ export function useMarkNotificationRead() {
 }
 
 export function useMyTickets() {
-  return useQuery({ queryKey: ['support-tickets'], queryFn: () => unwrap(api.GET('/support-tickets')) })
+  return useQuery({
+    queryKey: ['support-tickets'],
+    queryFn: () => unwrap(api.GET('/support-tickets')),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  })
 }
 
 export function useMyTicket(ticketId: string) {
   return useQuery({
     queryKey: ['support-tickets', ticketId],
     queryFn: () => unwrap(api.GET('/support-tickets/{ticketId}', { params: { path: { ticketId } } })),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -67,8 +74,13 @@ export function useTicketMutations() {
       onSuccess: () => qc.invalidateQueries({ queryKey: ['support-tickets'] }),
     }),
     reply: useMutation({
-      mutationFn: ({ ticketId, body }: { ticketId: string; body: string }) =>
-        unwrap(api.POST('/support-tickets/{ticketId}/messages', { params: { path: { ticketId } }, body: { body } })),
+      mutationFn: ({ ticketId, body, fileIds }: { ticketId: string; body: string; fileIds?: string[] }) =>
+        unwrap(
+          api.POST('/support-tickets/{ticketId}/messages', {
+            params: { path: { ticketId } },
+            body: { body, ...(fileIds?.length ? { fileIds } : {}) },
+          }),
+        ),
       onSuccess: (_m, v) => qc.invalidateQueries({ queryKey: ['support-tickets', v.ticketId] }),
     }),
   }

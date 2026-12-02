@@ -15,6 +15,7 @@ import { PageHeader, Pagination, Panel, Table, td, th } from '../../components/a
 import { Field } from '../../components/ui/Field.tsx'
 import { PrimaryButton, SecondaryButton } from '../../components/ui/Button.tsx'
 import { Badge, EmptyState, ErrorState, LoadingState } from '../../components/ui/StateView.tsx'
+import { AttachmentGallery } from '../../components/support/AttachmentGallery.tsx'
 import { useToast } from '../../components/ui/Toast.tsx'
 import { formatDateTime } from '../../lib/format.ts'
 
@@ -167,7 +168,9 @@ export function AdminPlaceReportDetailPage() {
             {r.attachment && (
               <div>
                 <dt className="text-ink-muted">Tệp đính kèm</dt>
-                <dd>{r.attachment.url ? <a href={r.attachment.url} target="_blank" rel="noreferrer" className="text-action underline">Mở tệp</a> : `${r.attachment.contentType}, ${Math.ceil(r.attachment.sizeBytes / 1024)} KB`}</dd>
+                <dd className="mt-1">
+                  <AttachmentGallery attachments={[r.attachment]} label="Ảnh báo sai địa điểm" />
+                </dd>
               </div>
             )}
             {r.resolutionNote && (

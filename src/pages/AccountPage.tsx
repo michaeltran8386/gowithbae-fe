@@ -49,10 +49,11 @@ export function AccountPage() {
           <li>
             <button
               type="button"
-              onClick={async () => {
-                await actions.signOut()
-                navigate('/', { replace: true })
-              }}
+              onClick={() =>
+                void actions.signOut({
+                  onBeforeClear: () => navigate('/', { replace: true }),
+                })
+              }
               className="group flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 hover:bg-page"
             >
               <LogOut size={20} className="text-ink-muted transition-colors group-hover:text-danger" aria-hidden="true" />
@@ -219,32 +220,72 @@ function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => 
   const navigate = useNavigate()
   const toast = useToast()
   const [typed, setTyped] = useState('')
+  const [confirmError, setConfirmError] = useState<string>()
   const CONFIRM_WORD = 'XÓA'
+
+  function handleClose() {
+    setTyped('')
+    setConfirmError(undefined)
+    requestDeletion.reset()
+    onClose()
+  }
+
+  function submit() {
+    if (typed.trim().toUpperCase() !== CONFIRM_WORD) {
+      setConfirmError(`Hãy gõ đúng chữ “${CONFIRM_WORD}” để xác nhận`)
+      return
+    }
+    setConfirmError(undefined)
+    requestDeletion.mutate(undefined, {
+      onSuccess: () => {
+        setTyped('')
+        onClose()
+        toast.show('Đã nhận yêu cầu xóa tài khoản')
+        // Backend đã thu hồi mọi phiên trong cùng request 202: rời /account trước khi xóa session để không bị <RequireAuth> đẩy sang /login.
+        void actions.signOut({
+          skipServer: true,
+          onBeforeClear: () => navigate('/', { replace: true }),
+        })
+      },
+      onError: (e) => toast.show(problemMessage(e), { tone: 'error' }),
+    })
+  }
 
   return (
     <ConfirmDialog
       open={open}
-      onClose={() => (setTyped(''), onClose())}
+      onClose={handleClose}
       title="Yêu cầu xóa tài khoản?"
       description="Bạn sẽ bị đăng xuất ngay và các liên kết mời đã tạo sẽ hết hiệu lực. Tài khoản và dữ liệu cá nhân bị xóa sau 30 ngày; trong thời gian này muốn giữ lại tài khoản, hãy liên hệ hỗ trợ."
       confirmLabel="Gửi yêu cầu xóa"
       pending={requestDeletion.isPending}
-      onConfirm={() => {
-        if (typed.trim().toUpperCase() !== CONFIRM_WORD) return
-        requestDeletion.mutate(undefined, {
-          onSuccess: async () => {
-            await actions.signOut()
-            toast.show('Đã nhận yêu cầu xóa tài khoản')
-            navigate('/', { replace: true })
-          },
-          onError: (e) => toast.show(problemMessage(e), { tone: 'error' }),
-        })
-      }}
+      onConfirm={submit}
     >
-      <Field.Root>
-        <Field.Label>Gõ “{CONFIRM_WORD}” để xác nhận</Field.Label>
-        <Field.Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
-      </Field.Root>
+      <div className="flex flex-col gap-3">
+        <Field.Root error={confirmError}>
+          <Field.Label>Gõ “{CONFIRM_WORD}” để xác nhận</Field.Label>
+          <Field.Input
+            value={typed}
+            onChange={(e) => {
+              setTyped(e.target.value)
+              if (confirmError) setConfirmError(undefined)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !requestDeletion.isPending) {
+                e.preventDefault()
+                submit()
+              }
+            }}
+            autoComplete="off"
+          />
+          <Field.Error />
+        </Field.Root>
+        {requestDeletion.error && (
+          <p role="alert" className="text-sm text-danger">
+            {problemMessage(requestDeletion.error)}
+          </p>
+        )}
+      </div>
     </ConfirmDialog>
   )
 }

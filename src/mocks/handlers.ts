@@ -8,10 +8,11 @@ import type { Schemas } from '../api/client.ts'
 import { hoursOn } from '../lib/hours.ts'
 import { vnParts } from '../lib/format.ts'
 import { adminHandlers } from './admin.ts'
-import { supportHandlers } from './adminSupport.ts'
+import { supportDb, supportHandlers } from './adminSupport.ts'
 import { planInviteHandlers } from './planInvites.ts'
 import { MOCK_OTP, MOCK_TOKEN, areas, collections, places, taxonomies, toCard } from './data.ts'
 import {
+  binaryFileResponse,
   candidateIdsOf,
   collectionSummary,
   db,
@@ -19,10 +20,13 @@ import {
   isVisible,
   listDetail,
   listSummary,
+  mockAttachmentsFromIds,
   newId,
   participantsOf,
   planView,
   sessionView,
+  withTicketFileUrls,
+  withTicketMessageUrls,
   type Session,
 } from './db.ts'
 
@@ -183,12 +187,34 @@ export const handlers = [
     return json(detail satisfies Schemas['PlaceDetail'])
   }),
   http.post(`${API}/places/:id/reports`, async ({ params, request }) => {
-    if (!isVisible(String(params.id))) return notFound()
+    const place = findPlace(String(params.id))
+    if (!place || place.hidden) return notFound()
     const body = (await request.json()) as Schemas['PlaceReportCreate']
     if (!body.reason) return badRequest('reason', 'Hãy chọn loại thông tin sai')
     db.reports += 1
     if (db.reports > 5) return problem(429, 'Gửi quá nhiều', {}) // RULE-18
-    return json({ id: newId('0000000c'), status: 'NEW', createdAt: new Date().toISOString() } satisfies Schemas['PlaceReportReceipt'], {
+    const reportId = newId('0000000c')
+    const now = new Date().toISOString()
+    const file = body.fileId ? db.uploadedFiles.get(body.fileId) : undefined
+    supportDb.reports.unshift({
+      id: reportId,
+      placeId: place.id,
+      placeName: place.name,
+      reason: body.reason,
+      description: body.description ?? null,
+      attachment: file
+        ? {
+            id: file.id,
+            contentType: file.contentType,
+            sizeBytes: file.sizeBytes,
+            url: `/api/v1/admin/place-reports/${reportId}/files/${file.id}`,
+          }
+        : undefined,
+      senderUserId: isMember(request) ? db.me.id : null,
+      status: 'NEW',
+      createdAt: now,
+    })
+    return json({ id: reportId, status: 'NEW', createdAt: now } satisfies Schemas['PlaceReportReceipt'], {
       status: 201,
     })
   }),
@@ -599,13 +625,32 @@ export const handlers = [
     return json({ placeId: placeIdValue, count } satisfies Schemas['PlaceVisitCount'])
   }),
   http.post(`${API}/uploads`, async ({ request }) => {
-    const form = await request.formData()
-    const purpose = String(form.get('purpose') ?? '')
-    if (purpose !== 'PLACE_REPORT' && !isMember(request)) return problem(403, 'Cần đăng nhập')
-    const file = form.get('file')
-    const sizeBytes = file instanceof Blob ? file.size : 128
-    const contentType = file instanceof Blob && file.type ? file.type : 'image/jpeg'
-    return json({ id: newId('0000000d'), contentType, sizeBytes, url: null } satisfies Schemas['StoredFile'], { status: 201 })
+    const isAdmin = request.headers.get('Authorization') === 'Bearer mock-admin-token'
+    const id = newId('0000000d')
+    let contentType = 'image/png'
+    let sizeBytes = 128
+    let bytes = new Uint8Array([
+      137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196,
+      137, 0, 0, 0, 10, 73, 68, 65, 84, 120, 156, 99, 0, 1, 0, 0, 5, 0, 1, 13, 10, 45, 180, 0, 0, 0, 0, 73, 69, 78, 68,
+      174, 66, 96, 130,
+    ])
+    const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)
+    if (!isJsdom) {
+      const form = await request.formData()
+      const purpose = String(form.get('purpose') ?? '')
+      if (purpose !== 'PLACE_REPORT' && !isMember(request) && !isAdmin) return problem(403, 'Cần đăng nhập')
+      const file = form.get('file')
+      if (file instanceof Blob) {
+        sizeBytes = file.size
+        if (file.type) contentType = file.type
+        if (typeof file.arrayBuffer === 'function') {
+          const buf = await file.arrayBuffer()
+          if (buf.byteLength > 0) bytes = new Uint8Array(buf)
+        }
+      }
+    }
+    db.uploadedFiles.set(id, { id, contentType, sizeBytes, bytes })
+    return json({ id, contentType, sizeBytes, url: null } satisfies Schemas['StoredFile'], { status: 201 })
   }),
 
   // ───────── Support ─────────
@@ -618,6 +663,16 @@ export const handlers = [
     if (!body.subject?.trim()) return badRequest('subject', 'Hãy nhập chủ đề')
     if (!body.body?.trim()) return badRequest('body', 'Hãy mô tả vấn đề')
     const now = new Date().toISOString()
+    const attachments = mockAttachmentsFromIds(body.fileIds)
+    const msg: Schemas['SupportMessage'] = {
+      id: newId(),
+      authorName: db.me.displayName,
+      fromStaff: false,
+      visibility: 'PUBLIC',
+      body: body.body.trim(),
+      attachments,
+      createdAt: now,
+    }
     const ticket: Schemas['SupportTicketDetail'] = {
       id: newId('0000000a'),
       category: body.category,
@@ -626,23 +681,24 @@ export const handlers = [
       assigneeName: null,
       createdAt: now,
       updatedAt: now,
-      messages: [{ id: newId(), authorName: db.me.displayName, fromStaff: false, visibility: 'PUBLIC', body: body.body.trim(), createdAt: now }],
+      messages: [msg],
     }
     db.tickets.unshift(ticket)
-    return json(ticket, { status: 201 })
+    supportDb.tickets.unshift({ ...ticket, messages: [{ ...msg }] })
+    return json(withTicketFileUrls(ticket, false), { status: 201 })
   }),
   http.get(`${API}/support-tickets/:id`, ({ request, params }) => {
     if (!isMember(request)) return problem(401, 'Chưa đăng nhập')
     const t = db.tickets.find((x) => x.id === params.id)
     if (!t) return notFound()
-    return json({ ...t, messages: t.messages.filter((m) => m.visibility === 'PUBLIC') }) // RULE-19
+    return json(withTicketFileUrls({ ...t, messages: t.messages.filter((m) => m.visibility === 'PUBLIC') }, false)) // RULE-19
   }),
   http.post(`${API}/support-tickets/:id/messages`, async ({ request, params }) => {
     if (!isMember(request)) return problem(401, 'Chưa đăng nhập')
     const t = db.tickets.find((x) => x.id === params.id)
     if (!t) return notFound()
     if (t.status === 'CLOSED') return problem(409, 'Yêu cầu đã đóng', { code: 'OQ-13' })
-    const { body } = (await request.json()) as Schemas['MessageCreate']
+    const { body, fileIds } = (await request.json()) as Schemas['MessageCreate']
     if (!body?.trim()) return badRequest('body', 'Hãy nhập nội dung')
     const msg: Schemas['SupportMessage'] = {
       id: newId(),
@@ -650,12 +706,27 @@ export const handlers = [
       fromStaff: false,
       visibility: 'PUBLIC',
       body: body.trim(),
+      attachments: mockAttachmentsFromIds(fileIds),
       createdAt: new Date().toISOString(),
     }
     t.messages.push(msg)
     if (t.status === 'WAITING_CUSTOMER') t.status = 'IN_PROGRESS'
     t.updatedAt = msg.createdAt
-    return json(msg, { status: 201 })
+    const adminTicket = supportDb.tickets.find((x) => x.id === t.id)
+    if (adminTicket) {
+      adminTicket.messages.push({ ...msg })
+      adminTicket.status = t.status
+      adminTicket.updatedAt = t.updatedAt
+    }
+    return json(withTicketMessageUrls(msg, t.id, false), { status: 201 })
+  }),
+  http.get(`${API}/support-tickets/:ticketId/files/:fileId`, ({ request, params }) => {
+    if (!isMember(request)) return problem(401, 'Chưa đăng nhập')
+    const t = db.tickets.find((x) => x.id === params.ticketId)
+    if (!t) return notFound()
+    const allowed = t.messages.some((m) => m.visibility === 'PUBLIC' && m.attachments?.some((f) => f.id === params.fileId))
+    if (!allowed) return notFound()
+    return binaryFileResponse(String(params.fileId)) ?? notFound()
   }),
 
   // ───────── Notifications ─────────

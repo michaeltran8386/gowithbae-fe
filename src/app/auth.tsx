@@ -5,9 +5,11 @@ import { api, session, type Schemas } from '../api/client.ts'
 import { unwrap } from '../api/problem.ts'
 import { LoadingState } from '../components/ui/StateView.tsx'
 
+type SignOutOptions = { skipServer?: boolean; onBeforeClear?: () => unknown }
+
 type AuthContextValue = {
   state: { status: 'loading' | 'anonymous' | 'member'; user: Schemas['User'] | null }
-  actions: { signIn: (token: Schemas['AuthToken']) => void; signOut: () => Promise<void> }
+  actions: { signIn: (token: Schemas['AuthToken']) => void; signOut: (options?: SignOutOptions) => Promise<void> }
   meta: { isStaff: boolean; isAdmin: boolean }
 }
 
@@ -52,8 +54,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           queryClient.setQueryData(meQueryKey, token.user)
           setHasToken(true)
         },
-        signOut: async () => {
-          await api.POST('/auth/logout').catch(() => undefined)
+        signOut: async ({ skipServer = false, onBeforeClear } = {}) => {
+          if (!skipServer) {
+            await api.POST('/auth/logout').catch(() => undefined)
+          }
+          // Điều hướng rời các route <RequireAuth> trước khi xóa session để tránh bị đẩy về /login?returnTo=...
+          await onBeforeClear?.()
           clearSession()
         },
       },
